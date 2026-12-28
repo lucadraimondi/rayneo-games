@@ -1,0 +1,42 @@
+import fs from 'fs';import vm from 'vm';
+const src=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
+const noop=()=>{};const grad={addColorStop:noop};
+const ctxStub=new Proxy({},{get:(t,k)=>k==='createRadialGradient'||k==='createLinearGradient'?()=>grad:k==='measureText'?()=>({width:100}):noop,set:()=>true});
+const el=()=>({getContext:()=>ctxStub,style:{},addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:720})});
+const sandbox={console,performance:{now:()=>0},localStorage:{getItem:()=>null,setItem:noop},
+ document:{getElementById:()=>el(),addEventListener:noop,hidden:false},
+ addEventListener:noop,requestAnimationFrame:noop,innerWidth:1280,innerHeight:720,devicePixelRatio:1,setTimeout};
+sandbox.window=sandbox;vm.createContext(sandbox);vm.runInContext(src,sandbox);
+const G=sandbox.window.__game;let pass=0,fail=0;
+const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));};
+// RETURN bot: paddle tracks landing
+for(let run=0;run<30;run++){G.resetReturn(run%5);G.R.ball.stuck=false;G.R.ball.vz=.5;
+ for(let t=0;t<60*90&&!G.R.over;t++){const L=G.landing();
+  if(L){G.R.paddle.x=Math.max(-.85,Math.min(.85,L.x));G.R.paddle.y=Math.max(-.65,Math.min(.75,L.y));}
+  if(G.R.ball.stuck){G.R.ball.stuck=false;G.R.ball.vz=.5;}
+  G.stepReturn(1/60);}
+ ok(G.R.score>0,'return scores run '+run);}
+ok(G.R.lives>=-0,'return lives sane');
+// max speed no tunnel through paddle plane
+G.resetReturn();G.R.ball={x:0,y:.25,z:.3,vx:0,vy:0,vz:-2,stuck:false};G.R.paddle={x:0,y:.25,w:.42};
+for(let i=0;i<20;i++)G.stepReturn(1/60);ok(G.R.ball.vz>0,'fast ball intercepted');
+// levels have slabs
+G.LEVELS.forEach((f,i)=>ok(f().length>=9,'level '+(i+1)+' slabs'));
+// RUNNER bot: dodge by looking ahead
+let crashes=0,dist=0;
+for(let run=0;run<40;run++){G.resetRunner();
+ for(let t=0;t<60*45&&!G.N.over;t++){
+  const danger=G.N.obs.filter(o=>o.z>2&&o.z<Math.max(16,G.N.speed*1.1)&&Math.abs(G.N.x-o.lane)<.5)
+    .sort((a,b)=>a.z-b.z)[0];
+  if(danger){if(danger.type==='barrier')G.runnerMove('up');
+   else if(danger.type==='sign')G.runnerMove('down');
+   else{const free=[-1,0,1].find(l=>!G.N.obs.some(o=>o.z>0&&o.z<Math.max(24,G.N.speed*1.3)&&o.lane===l));
+     if(free!==undefined&&free!==G.N.lane)G.runnerMove(free<G.N.lane?'left':'right');}}
+  G.stepRunner(1/60);}
+ dist+=G.N.dist;if(G.N.over)crashes++;}
+console.log('runner avg dist',Math.round(dist/40),'crashes/40',crashes);
+ok(dist/40>250,'runner bot survives meaningfully');
+// lane/jump/duck mechanics
+G.resetRunner();G.runnerMove('left');ok(G.N.lane===-1,'lane left');
+G.runnerMove('up');ok(G.N.vy>0,'jump');G.runnerMove('down');ok(G.N.duck>0,'duck slam');
+console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
