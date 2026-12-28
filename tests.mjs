@@ -39,4 +39,29 @@ ok(dist/40>250,'runner bot survives meaningfully');
 // lane/jump/duck mechanics
 G.resetRunner();G.runnerMove('left');ok(G.N.lane===-1,'lane left');
 G.runnerMove('up');ok(G.N.vy>0,'jump');G.runnerMove('down');ok(G.N.duck>0,'duck slam');
+// swipe classifier: threshold, axis lock, diagonal dominant
+ok(G.classifySwipe(25,0)===null,'swipe under threshold ignored');
+ok(G.classifySwipe(26,0)==='right'&&G.classifySwipe(-40,10)==='left','swipe horizontal');
+ok(G.classifySwipe(10,-40)==='up'&&G.classifySwipe(-10,40)==='down','swipe vertical');
+ok(G.classifySwipe(50,49)==='right'&&G.classifySwipe(49,50)==='down','diagonal locks to dominant axis');
+// jump buffer: press just before landing still jumps
+G.resetRunner();G.N.y=.25;G.N.vy=-6;G.runnerMove('up');
+for(let i=0;i<20&&G.N.vy<=0;i++)G.stepRunner(1/60);
+ok(G.N.vy>0,'buffered jump fires on landing');
+// spawn solvability: 5000 chunks, never all 3 lanes blocked at same z band
+let solvable=true;
+for(let i=0;i<5000;i++){G.resetRunner();G.spawnChunk();
+ const zs=[...new Set(G.N.obs.map(o=>Math.round(o.z)))];
+ for(const z of zs){const lanes=new Set(G.N.obs.filter(o=>Math.abs(o.z-z)<2).map(o=>o.lane));
+  if(lanes.size>=3)solvable=false;}}
+ok(solvable,'5000 chunks always leave a free lane');
+// RETURN long bot soak: no NaN / stuck ball
+G.resetReturn();G.R.ball.stuck=false;let sane=true;
+for(let t=0;t<60*300;t++){const L=G.landing();
+ if(L){G.R.paddle.x=Math.max(-.85,Math.min(.85,L.x));G.R.paddle.y=Math.max(-.65,Math.min(.75,L.y));}
+ if(G.R.ball.stuck){G.R.ball.stuck=false;G.R.ball.vz=.5;}
+ if(G.R.over)G.resetReturn();
+ G.stepReturn(1/60);
+ if(!isFinite(G.R.ball.x+G.R.ball.y+G.R.ball.z))sane=false;}
+ok(sane,'RETURN 5-min soak finite');
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

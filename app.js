@@ -4,10 +4,11 @@ let W=1280,H=720,DPR=1;
 function resize(){const a=innerWidth,b=innerHeight,s=Math.min(a/1280,b/720);W=1280;H=720;DPR=Math.min(devicePixelRatio||1,2);
 cv.width=W*DPR;cv.height=H*DPR;cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';}
 addEventListener('resize',resize);resize();
-const S={screen:'menu',sbs:true,depth:.55,swap:false,paused:false,time:0,
+const S={screen:'menu',sbs:localStorage.getItem('sbs')!=='0',depth:+(localStorage.getItem('depth')??.55),swap:localStorage.getItem('swap')==='1',paused:false,time:0,
  hiReturn:+localStorage.getItem('hiReturn')||0,hiRunner:+localStorage.getItem('hiRunner')||0};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+function saveSet(){localStorage.setItem('sbs',S.sbs?'1':'0');localStorage.setItem('depth',S.depth);localStorage.setItem('swap',S.swap?'1':'0');}
 function saveHi(){localStorage.setItem('hiReturn',S.hiReturn);localStorage.setItem('hiRunner',S.hiRunner);}
 
 /* ---------- RETURN ---------- */
@@ -71,7 +72,7 @@ function runnerMove(dir){
  if(N.over){resetRunner();return;}
  if(dir==='left')N.lane=clamp(N.lane-1,-1,1);
  if(dir==='right')N.lane=clamp(N.lane+1,-1,1);
- if(dir==='up'&&N.y<=0.01){N.vy=7.2;N.duck=0;}
+ if(dir==='up'){if(N.y<=0.01){N.vy=7.2;N.duck=0;}else N.jumpBuf=.15;}
  if(dir==='down'){if(N.y>0.05)N.vy=-13;N.duck=.55;}
 }
 function stepRunner(dt){
@@ -79,6 +80,7 @@ function stepRunner(dt){
  N.score=Math.floor(N.dist)+N.coins*25;
  N.x=lerp(N.x,N.lane,1-Math.pow(.000001,dt)); // fast lane settle ~160ms
  if(N.y>0||N.vy>0){N.y+=N.vy*dt;N.vy-=19*dt;if(N.y<0){N.y=0;N.vy=0;}}
+ if(N.jumpBuf>0){N.jumpBuf-=dt;if(N.y<=0.01&&N.vy<=0){N.vy=7.2;N.duck=0;N.jumpBuf=0;}}
  if(N.duck>0)N.duck-=dt;
  N.spawn-=dt*N.speed/14;if(N.spawn<=0){spawnChunk();N.spawn=rnd(1.35,1.95);}
  for(const o of N.obs)o.z-=N.speed*dt;
@@ -161,7 +163,7 @@ function drawRunner(g,eye){
    g.fillStyle='#c49a52';rr(g,p.x,p.y-55*p.s,240*p.s,110*p.s,10*p.s);g.fill();
    g.fillStyle='#241a12';for(let i=-2;i<3;i++)g.fillRect(p.x+i*48*p.s-8*p.s,p.y-105*p.s,16*p.s,100*p.s);
   }else{const p=P(o.lane,0,o.z);
-   g.fillStyle='#efe6d4';rr(g,p.x,p.y-235*p.s,250*p.s,120*p.s,12*p.s);g.fill();
+   g.fillStyle='#efe6d4';rr(g,p.x,p.y-235*p.s,250*p.s,120*p.s,12*p.s);g.fill();g.strokeStyle='#c49a52';g.lineWidth=Math.max(2,10*p.s);g.stroke();
    g.fillStyle='#241a12';g.font=`bold ${Math.max(10,54*p.s)}px Georgia`;g.textAlign='center';g.fillText('DUCK',p.x,p.y-215*p.s);
    g.fillStyle='#8a6d3b';g.fillRect(p.x-128*p.s,p.y-300*p.s,14*p.s,300*p.s);g.fillRect(p.x+114*p.s,p.y-300*p.s,14*p.s,300*p.s);
   }}
@@ -203,6 +205,14 @@ function card(g,x,y,title,body,eye){g.strokeStyle='#8a6d3b';g.lineWidth=3;
  rr(g,x+eye*10,y,430,300,24);g.stroke();g.fillStyle='rgba(239,230,212,.05)';g.fill();
  g.fillStyle='#efe6d4';g.font='58px Georgia';g.textAlign='center';g.fillText(title,x+eye*10,y-55);
  g.font='27px Georgia';body.split('\n').forEach((l,i)=>g.fillText(l,x+eye*10,y+25+i*42));}
+function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
+ g.strokeStyle='#c49a52';g.lineWidth=5;const cx=640+eye*S.depth*20;
+ g.beginPath();g.moveTo(cx-90,330);g.lineTo(cx+90,330);g.moveTo(cx,240);g.lineTo(cx,420);g.stroke();
+ g.strokeStyle='rgba(239,230,212,.5)';g.lineWidth=2;g.strokeRect(340,140,600,440);
+ g.fillStyle='#efe6d4';g.font='34px Georgia';g.textAlign='center';
+ g.fillText('One cross, no pull? Depth is right.',640,500);
+ g.font='27px Georgia';g.fillStyle='#cbbfa5';
+ g.fillText('Double image or eye pull: Depth − , or Flat. Tap to go back.',640,552);}
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const views=S.sbs?[-1,1]:[0];
@@ -211,6 +221,7 @@ function draw(){
   ctx.save();
   if(S.sbs){ctx.beginPath();ctx.rect(i*640,0,640,720);ctx.clip();ctx.translate(i*640-320,0);ctx.scale(.5,1);ctx.translate(320,0);}
   if(S.screen==='menu')drawMenu(ctx,eye);
+  else if(S.screen==='calib')drawCalib(ctx,eye);
   else if(S.screen==='return')drawReturn(ctx,eye);
   else drawRunner(ctx,eye);
   if(S.paused)center(ctx,'Paused',52,380);
@@ -220,6 +231,9 @@ function draw(){
 }
 
 /* ---------- input ---------- */
+const SWIPE_PX=26;
+function classifySwipe(tx,ty){if(Math.max(Math.abs(tx),Math.abs(ty))<SWIPE_PX)return null;
+ return Math.abs(tx)>Math.abs(ty)?(tx>0?'right':'left'):(ty>0?'down':'up');}
 let drag=null,lastTap=0;
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1280,y:(e.clientY-r.top)/r.height*720};}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);
@@ -230,21 +244,19 @@ cv.addEventListener('pointermove',e=>{if(!drag||S.paused)return;const p=pos(e);
  const dx=p.x-drag.x,dy=p.y-drag.y;
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>14)drag.moved=true;
  if(S.screen==='return'&&drag.moved){
-   R.paddle.x=clamp(R.paddle.x+dx/430*(S.sbs?2:1),-.85,.85);
-   R.paddle.y=clamp(R.paddle.y+dy/300,-.65,.75);
+   R.paddle.x=clamp(R.paddle.x+dx/430*(S.sbs?2:1)*1.35,-.85,.85);
+   R.paddle.y=clamp(R.paddle.y+dy/300*1.35,-.65,.75);
    if(R.ball.stuck){R.ball.x=R.paddle.x;R.ball.y=R.paddle.y;}
  }
- if(S.screen==='runner'&&!drag.swiped){
-   const tx=p.x-drag.sx,ty=p.y-drag.sy;
-   if(Math.max(Math.abs(tx),Math.abs(ty))>34){
-     runnerMove(Math.abs(tx)>Math.abs(ty)?(tx>0?'right':'left'):(ty>0?'down':'up'));
-     drag.swiped=true;drag.sx=p.x;drag.sy=p.y;setTimeout(()=>{if(drag)drag.swiped=false;},90);
-   }
+ if(S.screen==='runner'){
+   const dir=classifySwipe(p.x-drag.sx,p.y-drag.sy);
+   if(dir){runnerMove(dir);drag.sx=p.x;drag.sy=p.y;} // anchor resets: chain swipes fire immediately
  }
  drag.x=p.x;drag.y=p.y;});
 cv.addEventListener('pointerup',e=>{const p=pos(e);
  if(drag&&!drag.moved&&!S.paused){
-  if(S.screen==='menu'){S.screen=(S.sbs?(p.x<640?0:1):0)||p.x<640?'return':'runner';
+  if(S.screen==='calib'){S.screen='menu';}
+  else if(S.screen==='menu'){S.screen=(S.sbs?(p.x<640?0:1):0)||p.x<640?'return':'runner';
     // in SBS each half is a full view: use position within half
     const hx=S.sbs?(p.x%640)*2:p.x;S.screen=hx<640?'return':'runner';
     if(S.screen==='return')resetReturn();else resetRunner();}
@@ -273,10 +285,12 @@ addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=true;});
 const $=id=>document.getElementById(id);
 $('bMenu').onclick=()=>S.screen='menu';
-$('bMode').onclick=e=>{S.sbs=!S.sbs;e.target.textContent=S.sbs?'3D SBS':'Flat';};
-$('bDepth').onclick=()=>S.depth=clamp(S.depth-.15,0,1.2);
-$('bDepth2').onclick=()=>S.depth=clamp(S.depth+.15,0,1.2);
-$('bSwap').onclick=()=>S.swap=!S.swap;
+$('bMode').onclick=e=>{S.sbs=!S.sbs;e.target.textContent=S.sbs?'3D SBS':'Flat';saveSet();};
+$('bMode').textContent=S.sbs?'3D SBS':'Flat';
+$('bCalib').onclick=()=>S.screen='calib';
+$('bDepth').onclick=()=>{S.depth=clamp(S.depth-.15,0,1.2);saveSet();};
+$('bDepth2').onclick=()=>{S.depth=clamp(S.depth+.15,0,1.2);saveSet();};
+$('bSwap').onclick=()=>{S.swap=!S.swap;saveSet();};
 $('bPause').onclick=()=>S.paused=!S.paused;
 
 let last=performance.now();
@@ -288,4 +302,4 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;
 requestAnimationFrame(frame);
 
 /* test hooks */
-window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS};
+window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS,classifySwipe,spawnChunk};
