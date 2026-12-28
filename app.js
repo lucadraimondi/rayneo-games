@@ -372,6 +372,7 @@ $('bDepth').onclick=e=>{S.depth=clamp(S.depth-.15,0,.7);saveSet();e.currentTarge
 $('bDepth2').onclick=e=>{S.depth=clamp(S.depth+.15,0,.7);saveSet();e.currentTarget.blur();};
 $('bSwap').onclick=e=>{S.swap=!S.swap;saveSet();e.currentTarget.blur();};
 $('bPause').onclick=e=>{togglePause();e.currentTarget.blur();};
+$('bAlign').onclick=e=>{S.align=S.align>=24?-24:S.align+4;saveSet();e.currentTarget.blur();};
 $('bSound').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'Sound on':'Sound off';store.set('sound',S.sound?'1':'0');blip(660,.08);e.currentTarget.blur();};
 $('bSound').textContent=S.sound?'Sound on':'Sound off';
 
