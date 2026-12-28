@@ -175,7 +175,9 @@ document.getElementById('bGyro').onclick=async e=>{
 function start(m){mode=m;paused=false;document.getElementById('ui').style.display='none';
  document.getElementById('bar').style.display='flex';
  retGroup.visible=m==='return';player.visible=m==='runner';
- if(m==='runner'){Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:.8,over:false,run:0});}
+ if(m==='runner'){for(const o of obs)scene.remove(o.mesh);obs.length=0;
+  for(const c of coins)scene.remove(c.mesh);coins.length=0;
+  Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:.8,over:false,run:0});}
  else{Object.assign(R,{stuck:true,score:0,lives:3,over:false});
   slabs.forEach(s=>{s.hp=1;s.mesh.visible=true;});}}
 document.getElementById('bRun').onclick=()=>start('runner');
@@ -206,7 +208,7 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const now=performance.now(),
  else if(tap){lastTap=now;
   if(mode==='return'&&R.stuck&&!R.over){R.stuck=false;R.vz=-10;R.vx=(Math.random()-.5)*3;R.vy=1.2;}
   else if(mode==='return'&&R.over)start('return');
-  else if(mode==='runner'&&N.over)start('runner');}
+  else if(mode==='runner'&&N.over&&now-(N.overAt||0)>600)start('runner');}
  drag=null;});
 let AC=null;function blip(f,d=.08,g=.05){try{AC=AC||new AudioContext();
  if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
@@ -237,7 +239,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  for(const o of obs){const inZ=o.type==='train'?(o.z>0&&o.z<17):Math.abs(o.z)<.8;
   if(!inZ||Math.abs(N.x-o.lane*2.2)>1)continue;
   const hit=o.type==='barrier'?N.y<.85:o.type==='sign'?(N.duck<=0&&N.y<1.7):N.y<2.6;
-  if(hit){N.over=true;blip(110,.35,.1);break;}}
+  if(hit){N.over=true;N.overAt=performance.now();blip(110,.35,.1);break;}}
  groundTex.offset.y=(N.dist/6)%1;
  for(const s of sleepers){s.position.z+=N.speed*dt;if(s.position.z>8)s.position.z-=184;}
  for(const m of pillars){m.position.z+=N.speed*dt;if(m.position.z>9)m.position.z-=144;}
