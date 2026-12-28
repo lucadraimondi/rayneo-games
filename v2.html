@@ -25,7 +25,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth
 renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
 addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x1a120c,25,120);
-const cam=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,300);
+const cam=new THREE.PerspectiveCamera(86,innerWidth/innerHeight,.1,300);
 scene.add(new THREE.HemisphereLight(0xffe6c4,0x2a1d12,1.15));
 const sun=new THREE.DirectionalLight(0xffd9a0,2.2);sun.position.set(-18,30,10);sun.castShadow=true;scene.add(sun);
 const glow=new THREE.PointLight(0xe8c476,60,40);scene.add(glow);
@@ -111,6 +111,10 @@ function spawn(){const z=-95,lanes=[-1,0,1].sort(()=>Math.random()-.5),p=Math.ra
    new THREE.MeshStandardMaterial({color:0xe8c476,metalness:.85,roughness:.2,emissive:0x664d12}));
   c.rotation.x=Math.PI/2;c.position.set(lanes[2]*2.2,.75,z-i*3);scene.add(c);
   coins.push({mesh:c,lane:lanes[2],z:z-i*3});}}
+const dust=[];const dustGeo=new THREE.SphereGeometry(.07,8,6);
+const dustMat=new THREE.MeshBasicMaterial({color:0xcbbfa5,transparent:true,opacity:.55});
+for(let i=0;i<70;i++){const d=new THREE.Mesh(dustGeo,dustMat);
+ d.position.set((Math.random()-.5)*14,Math.random()*4,-Math.random()*70);scene.add(d);dust.push(d);}
 // RETURN objects
 const retGroup=new THREE.Group();retGroup.visible=false;scene.add(retGroup);
 const slabs=[];let paddle,ball;
@@ -204,14 +208,16 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
   if(hit){N.over=true;break;}}
  groundTex.offset.y=(N.dist/6)%1;
  for(const s of sleepers){s.position.z+=N.speed*dt;if(s.position.z>8)s.position.z-=184;}
+ for(const d of dust){d.position.z+=N.speed*dt*1.05;if(d.position.z>7){d.position.z=-70;d.position.x=(Math.random()-.5)*14;}}
  for(const b of buildings){b.position.z+=N.speed*dt*.92;if(b.position.z>18)b.position.z-=260;}
  const duck=N.duck>0?.62:1,bob=N.y>0?0:Math.abs(Math.sin(N.run*11))*.12;
  player.position.set(N.x,N.y+bob,0);player.scale.y=duck;
  player.rotation.z=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.16,-.3,.3);
  const sw=N.y>0?.5:Math.sin(N.run*11)*.85;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
- cam.position.set(N.x*.55,3.1+N.y*.35,7.2);
- cam.lookAt(N.x*.8+lookYaw*18,1.7+lookPitch*10,-24);
+ cam.fov=86+Math.min(10,(N.speed-15)*.45);cam.updateProjectionMatrix();
+ cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
+ cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);
  glow.position.set(N.x,3,-4);
  document.getElementById('hud').textContent=N.over?'Crash — tap to run again':
   `RUNNER  ${Math.floor(N.dist)}m  Coins ${N.coins}`;}
