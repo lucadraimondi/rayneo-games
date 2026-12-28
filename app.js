@@ -6,13 +6,13 @@ cv.width=W*DPR;cv.height=H*DPR;cv.style.width=innerWidth+'px';cv.style.height=in
 addEventListener('resize',resize);resize();
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
-const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(2,+(store.get('depth')??1.1)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
+const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(2,+(store.get('depth')??1.1)),align:+(store.get('align')||0),scale:+(store.get('scale')??.72),swap:store.get('swap')==='1',paused:false,time:0,
  hiReturn:+store.get('hiReturn')||0,hiRunner:+store.get('hiRunner')||0,sound:store.get('sound')==='1'};
 const inGame=()=>S.screen==='return'||S.screen==='runner';
 function togglePause(){if(inGame())S.paused=!S.paused;return S.paused;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function saveSet(){store.set('sbs',S.sbs?'1':'0');store.set('depth',S.depth);store.set('swap',S.swap?'1':'0');store.set('align',S.align);}
+function saveSet(){store.set('sbs',S.sbs?'1':'0');store.set('depth',S.depth);store.set('swap',S.swap?'1':'0');store.set('align',S.align);store.set('scale',S.scale);}
 function saveHi(){store.set('hiReturn',S.hiReturn);store.set('hiRunner',S.hiRunner);}
 let AC=null;function blip(f,d=.07,type='sine',g=.05){if(!S.sound||typeof AudioContext==='undefined')return;
  try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
@@ -268,10 +268,10 @@ function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
  g.beginPath();g.moveTo(cx-170,330);g.lineTo(cx+170,330);g.moveTo(cx,160);g.lineTo(cx,500);g.stroke();
  g.strokeStyle='rgba(239,230,212,.5)';g.lineWidth=2;g.strokeRect(340,140,600,440);
  g.fillStyle='#efe6d4';g.font='34px Georgia';g.textAlign='center';
- g.fillText('Depth '+S.depth.toFixed(2)+' · Align '+S.align,640,470);
+ g.fillText('Depth '+S.depth.toFixed(2)+' · Distance '+(S.scale<.6?'far':S.scale<.85?'mid':'near')+' '+S.scale.toFixed(2),640,470);
  g.fillText('One cross, no pull? Depth is right.',640,520);
  g.font='27px Georgia';g.fillStyle='#cbbfa5';
- g.fillText('Drag left/right slowly = depth, like focusing a lens. Up/down = align.',640,580);
+ g.fillText('Drag left/right = depth. Drag up = farther away, down = closer.',640,580);
  g.fillText('Tap (no drag) to go back. Setting saves automatically.',640,622);
  // slider track
  g.strokeStyle='rgba(239,230,212,.4)';g.lineWidth=6;g.beginPath();g.moveTo(340,665);g.lineTo(940,665);g.stroke();
@@ -284,6 +284,7 @@ function draw(){
   ctx.save();
   if(FX.shake>0)ctx.translate(rnd(-1,1)*FX.shake*10,rnd(-1,1)*FX.shake*7);
   if(S.sbs){ctx.beginPath();ctx.rect(i*640,0,640,720);ctx.clip();ctx.translate(i*640,0);ctx.scale(.5,1);}
+  ctx.translate(640,360);ctx.scale(S.scale,S.scale);ctx.translate(-640,-360);
   if(S.screen==='menu')drawMenu(ctx,eye);
   else if(S.screen==='calib')drawCalib(ctx,eye);
   else if(S.screen==='return')drawReturn(ctx,eye);
@@ -313,7 +314,7 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>(S.screen==='return'?2:14))drag.moved=true;
  if(S.screen==='calib'&&drag.moved){
    S.depth=clamp(S.depth+dx*.0018*(S.sbs?2:1),0,2);
-   S.align=clamp(S.align+dy*.02,-24,24);saveSet();
+   S.scale=clamp(S.scale-dy*.0012,.4,1);saveSet();
  }
  if(S.screen==='return'&&drag.moved){
    R.paddleVx=dx*.14;R.paddle.x=clamp(R.paddle.x+dx/300*1.35,-.85,.85);
