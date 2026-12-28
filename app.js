@@ -6,7 +6,7 @@ cv.width=W*DPR;cv.height=H*DPR;cv.style.width=innerWidth+'px';cv.style.height=in
 addEventListener('resize',resize);resize();
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
-const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(.7,+(store.get('depth')??.55)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
+const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(.7,+(store.get('depth')??.35)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
  hiReturn:+store.get('hiReturn')||0,hiRunner:+store.get('hiRunner')||0,sound:store.get('sound')==='1'};
 const inGame=()=>S.screen==='return'||S.screen==='runner';
 function togglePause(){if(inGame())S.paused=!S.paused;return S.paused;}
@@ -264,7 +264,7 @@ function card(g,x,y,title,body,eye){g.strokeStyle='#8a6d3b';g.lineWidth=3;
  g.fillStyle='#efe6d4';g.font='58px Georgia';g.textAlign='center';g.fillText(title,x+eye*10,y-55);
  g.font='27px Georgia';body.split('\n').forEach((l,i)=>g.fillText(l,x+eye*10,y+25+i*42));}
 function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
- g.strokeStyle='#c49a52';g.lineWidth=5;const cx=640+eye*S.depth*20;
+ g.strokeStyle='#c49a52';g.lineWidth=8;const cx=640+eye*(S.depth*70+S.align);
  g.beginPath();g.moveTo(cx-90,330);g.lineTo(cx+90,330);g.moveTo(cx,240);g.lineTo(cx,420);g.stroke();
  g.strokeStyle='rgba(239,230,212,.5)';g.lineWidth=2;g.strokeRect(340,140,600,440);
  g.fillStyle='#efe6d4';g.font='34px Georgia';g.textAlign='center';
