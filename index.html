@@ -22,7 +22,10 @@ button:hover,button:focus{opacity:1}button:active{background:#8a6d3b;color:#111}
 <button id="bMenu">Menu</button><button id="bMode">3D SBS</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bSwap">Swap eyes</button><button id="bPause">Pause</button><button id="bCalib">Calibrate</button><button id="bAlign">Align</button><button id="bSound">Sound off</button>
 </div>
 <div id="rotate">Rotate your phone sideways.<br><br>Glasses: press Volume + Spatial for 3D.</div>
-<script src="app.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')
-navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script src="app.js?v=9"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){
+let reloaded=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{
+ if(reloaded)return;reloaded=true;location.reload();});
+navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});}</script>
 </body></html>
