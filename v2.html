@@ -16,6 +16,9 @@ canvas{display:block}</style></head><body>
 <p>Swipe = lanes / jump / duck · Drag = paddle · Double-tap = pause</p></div>
 <div id="bar"><button id="bMenu">Menu</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bFlat">Flat</button><button id="bView">First-person</button></div>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script>window.addEventListener('error',e=>{const d=document.createElement('div');
+d.style.cssText='position:fixed;inset:auto 0 0 0;background:#7a1f1f;color:#fff;padding:14px;z-index:99;font:14px monospace';
+d.textContent='Error: '+(e.message||e.type);document.body.appendChild(d);});</script>
 <script type="module">
 import * as THREE from 'three';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
