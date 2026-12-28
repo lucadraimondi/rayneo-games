@@ -139,6 +139,15 @@ const dust=[];const dustGeo=new THREE.SphereGeometry(.07,8,6);
 const dustMat=new THREE.MeshBasicMaterial({color:0xcbbfa5,transparent:true,opacity:.55});
 for(let i=0;i<70;i++){const d=new THREE.Mesh(dustGeo,dustMat);
  d.position.set((Math.random()-.5)*14,Math.random()*4,-Math.random()*70);scene.add(d);dust.push(d);}
+const props=[];const loader=new GLTFLoader();
+function scatter(url,count,scale,xOff){loader.load(url,g=>{
+ for(let i=0;i<count;i++){const m=g.scene.clone(true);const side=i%2?1:-1;
+  m.scale.setScalar(scale);m.position.set(side*xOff,0,-8-i*(120/count)-Math.random()*6);
+  m.rotation.y=side>0?Math.PI:0;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  scene.add(m);props.push(m);}});}
+scatter('assets/street_lamp_01/street_lamp_01_1k.gltf',14,1,5.2);
+scatter('assets/wooden_crate_01/wooden_crate_01_1k.gltf',12,1.6,4.4);
+scatter('assets/barrel_03/barrel_03_1k.gltf',12,1.4,4.7);
 // RETURN objects
 const retGroup=new THREE.Group();retGroup.visible=false;scene.add(retGroup);
 const slabs=[];let paddle,ball;
@@ -247,6 +256,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
   if(hit){N.over=true;N.overAt=performance.now();blip(110,.35,.1);break;}}
  groundTex.offset.y=(N.dist/6)%1;
  for(const s of sleepers){s.position.z+=N.speed*dt;if(s.position.z>8)s.position.z-=184;}
+ for(const m of props){m.position.z+=N.speed*dt;if(m.position.z>10)m.position.z-=120;}
  for(const m of pillars){m.position.z+=N.speed*dt;if(m.position.z>9)m.position.z-=144;}
  for(const d of dust){d.position.z+=N.speed*dt*1.05;if(d.position.z>7){d.position.z=-70;d.position.x=(Math.random()-.5)*14;}}
  for(const b of buildings){b.position.z+=N.speed*dt*.92;if(b.position.z>18)b.position.z-=260;}
