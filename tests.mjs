@@ -40,8 +40,8 @@ ok(dist/40>250,'runner bot survives meaningfully');
 G.resetRunner();G.runnerMove('left');ok(G.N.lane===-1,'lane left');
 G.runnerMove('up');ok(G.N.vy>0,'jump');G.runnerMove('down');ok(G.N.duck>0,'duck slam');
 // swipe classifier: threshold, axis lock, diagonal dominant
-ok(G.classifySwipe(25,0)===null,'swipe under threshold ignored');
-ok(G.classifySwipe(26,0)==='right'&&G.classifySwipe(-40,10)==='left','swipe horizontal');
+ok(G.classifySwipe(39,0)===null,'swipe under threshold ignored');
+ok(G.classifySwipe(40,0)==='right'&&G.classifySwipe(-50,10)==='left','swipe horizontal');
 ok(G.classifySwipe(10,-40)==='up'&&G.classifySwipe(-10,40)==='down','swipe vertical');
 ok(G.classifySwipe(50,49)==='right'&&G.classifySwipe(49,50)==='down','diagonal locks to dominant axis');
 // jump buffer: press just before landing still jumps
