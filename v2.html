@@ -91,6 +91,12 @@ const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.7,.3),gold);pack.position.s
 const legL=limb(-.18,.55,0,.5,cloth),legR=limb(.18,.55,0,.5,cloth);
 const armL=limb(-.42,1.25,0,.45,cloth),armR=limb(.42,1.25,0,.45,cloth);
 scene.add(player);
+const fpArms=new THREE.Group();
+for(const side of[-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.5,4,10),cloth);
+ arm.position.set(side*.42,-.42,-.75);arm.rotation.x=1.1;fpArms.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),skin);
+ hand.position.set(side*.42,-.28,-1.05);fpArms.add(hand);}
+fpArms.visible=false;scene.add(fpArms);
 // obstacles / coins
 const obs=[],coins=[];
 function makeTrain(lane,z){const g=new THREE.Group();
@@ -135,6 +141,13 @@ const slabs=[];let paddle,ball;
     emissive:(r+c)%3?0x111008:0x3a2808}));
   s.position.set(-4.4+c*1.76,2.4-r*1.25,-13-(r%2)*2.2);s.castShadow=true;retGroup.add(s);
   slabs.push({mesh:s,hp:(r+c)%4?1:2});}
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(13,26),
+  new THREE.MeshStandardMaterial({map:groundTex,roughness:.85}));
+ floor.rotation.x=-Math.PI/2;floor.position.set(0,-4.4,-9);retGroup.add(floor);
+ for(let i=0;i<7;i++)for(const side of[-1,1]){
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,2.2),
+   new THREE.MeshStandardMaterial({color:0xffe0a8,emissive:0xe8a84a,emissiveIntensity:2.2}));
+  strip.position.set(side*6.3,3.4,-2-i*3.2);retGroup.add(strip);}
  paddle=new THREE.Mesh(new THREE.BoxGeometry(3.1,.42,.35),
   new THREE.MeshStandardMaterial({color:0xefe6d4,roughness:.3,metalness:.3,emissive:0x2a2010}));
  paddle.position.set(0,-1.4,2.6);retGroup.add(paddle);
@@ -226,12 +239,15 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  const sw=N.y>0?.5:Math.sin(N.run*11)*.85;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
  cam.fov=54+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
- if(firstPerson){player.visible=false;
+ if(firstPerson){player.visible=false;fpArms.visible=true;
+  fpArms.position.copy(cam.position);fpArms.rotation.copy(cam.rotation);
+  fpArms.children[0].position.z=-.75+Math.sin(N.run*11)*.22;
+  fpArms.children[2].position.z=-.75-Math.sin(N.run*11)*.22;
   const bob2=N.y>0?0:Math.abs(Math.sin(N.run*11))*.09;
   cam.position.set(N.x,1.72+N.y+bob2-(N.duck>0?.55:0),.4);
   cam.lookAt(N.x+(N.lane*2.2-N.x)*.6+lookYaw*18,1.45+N.y*.7+lookPitch*10,-24);
   cam.rotation.z+=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.07,-.14,.14);
- }else{player.visible=true;
+ }else{player.visible=true;fpArms.visible=false;
   cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
   cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);}
  glow.position.set(N.x,3,-4);
