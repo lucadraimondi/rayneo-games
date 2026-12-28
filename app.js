@@ -271,7 +271,11 @@ function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
  g.fillText('Depth '+S.depth.toFixed(2)+' · Align '+S.align,640,470);
  g.fillText('One cross, no pull? Depth is right.',640,520);
  g.font='27px Georgia';g.fillStyle='#cbbfa5';
- g.fillText('Double image or eye pull: Depth − , or Flat. Tap to go back.',640,552);}
+ g.fillText('Drag left/right slowly = depth, like focusing a lens. Up/down = align.',640,580);
+ g.fillText('Tap (no drag) to go back. Setting saves automatically.',640,622);
+ // slider track
+ g.strokeStyle='rgba(239,230,212,.4)';g.lineWidth=6;g.beginPath();g.moveTo(340,665);g.lineTo(940,665);g.stroke();
+ g.fillStyle='#c49a52';g.beginPath();g.arc(340+(S.depth/.7)*600,665,20,0,7);g.fill();}
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const views=S.sbs?[-1,1]:[0];
@@ -307,6 +311,10 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
  if(S.paused){drag.x=p.x;drag.y=p.y;drag.sx=p.x;drag.sy=p.y;return;}
  const dx=p.x-drag.x,dy=p.y-drag.y;
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>(S.screen==='return'?2:14))drag.moved=true;
+ if(S.screen==='calib'&&drag.moved){
+   S.depth=clamp(S.depth+dx*.0006*(S.sbs?2:1),0,.7);
+   S.align=clamp(S.align+dy*.02,-24,24);saveSet();
+ }
  if(S.screen==='return'&&drag.moved){
    R.paddleVx=dx*.14;R.paddle.x=clamp(R.paddle.x+dx/300*1.35,-.85,.85);
    R.paddle.y=clamp(R.paddle.y+dy/300*1.35,-.65,.75);
