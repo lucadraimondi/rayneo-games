@@ -6,7 +6,7 @@ cv.width=W*DPR;cv.height=H*DPR;cv.style.width=innerWidth+'px';cv.style.height=in
 addEventListener('resize',resize);resize();
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
-const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(.7,+(store.get('depth')??.35)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
+const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(2,+(store.get('depth')??.35)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
  hiReturn:+store.get('hiReturn')||0,hiRunner:+store.get('hiRunner')||0,sound:store.get('sound')==='1'};
 const inGame=()=>S.screen==='return'||S.screen==='runner';
 function togglePause(){if(inGame())S.paused=!S.paused;return S.paused;}
@@ -264,8 +264,8 @@ function card(g,x,y,title,body,eye){g.strokeStyle='#8a6d3b';g.lineWidth=3;
  g.fillStyle='#efe6d4';g.font='58px Georgia';g.textAlign='center';g.fillText(title,x+eye*10,y-55);
  g.font='27px Georgia';body.split('\n').forEach((l,i)=>g.fillText(l,x+eye*10,y+25+i*42));}
 function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
- g.strokeStyle='#c49a52';g.lineWidth=8;const cx=640+eye*(S.depth*180+S.align*3);
- g.beginPath();g.moveTo(cx-90,330);g.lineTo(cx+90,330);g.moveTo(cx,240);g.lineTo(cx,420);g.stroke();
+ g.strokeStyle='#c49a52';g.lineWidth=14;const cx=640+eye*(S.depth*180+S.align*3);
+ g.beginPath();g.moveTo(cx-170,330);g.lineTo(cx+170,330);g.moveTo(cx,160);g.lineTo(cx,500);g.stroke();
  g.strokeStyle='rgba(239,230,212,.5)';g.lineWidth=2;g.strokeRect(340,140,600,440);
  g.fillStyle='#efe6d4';g.font='34px Georgia';g.textAlign='center';
  g.fillText('Depth '+S.depth.toFixed(2)+' · Align '+S.align,640,470);
@@ -275,7 +275,7 @@ function drawCalib(g,eye){g.fillStyle='#0b0908';g.fillRect(0,0,1280,720);
  g.fillText('Tap (no drag) to go back. Setting saves automatically.',640,622);
  // slider track
  g.strokeStyle='rgba(239,230,212,.4)';g.lineWidth=6;g.beginPath();g.moveTo(340,665);g.lineTo(940,665);g.stroke();
- g.fillStyle='#c49a52';g.beginPath();g.arc(340+(S.depth/.7)*600,665,20,0,7);g.fill();}
+ g.fillStyle='#c49a52';g.beginPath();g.arc(340+(S.depth/2)*600,665,20,0,7);g.fill();}
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const views=S.sbs?[-1,1]:[0];
@@ -312,7 +312,7 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
  const dx=p.x-drag.x,dy=p.y-drag.y;
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>(S.screen==='return'?2:14))drag.moved=true;
  if(S.screen==='calib'&&drag.moved){
-   S.depth=clamp(S.depth+dx*.0006*(S.sbs?2:1),0,.7);
+   S.depth=clamp(S.depth+dx*.0018*(S.sbs?2:1),0,2);
    S.align=clamp(S.align+dy*.02,-24,24);saveSet();
  }
  if(S.screen==='return'&&drag.moved){
@@ -350,8 +350,8 @@ cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId!==drag.id)return;dr
 addEventListener('keydown',e=>{
  if(e.repeat&&!(S.screen==='return'&&e.key.startsWith('Arrow')))return;
  if(e.key==='Escape'){goMenu();}
- if(e.key==='['){S.depth=clamp(S.depth-.25,0,.7);saveSet();}
- if(e.key===']'){S.depth=clamp(S.depth+.25,0,.7);saveSet();}
+ if(e.key==='['){S.depth=clamp(S.depth-.25,0,2);saveSet();}
+ if(e.key===']'){S.depth=clamp(S.depth+.25,0,2);saveSet();}
  if(e.key===','){S.align=clamp(S.align-4,-24,24);saveSet();}
  if(e.key==='.'){S.align=clamp(S.align+4,-24,24);saveSet();}
  if(e.key==='f'||e.key==='F'){S.sbs=!S.sbs;$('bMode').textContent=S.sbs?'3D SBS':'Flat';saveSet();}
@@ -377,8 +377,8 @@ $('bMenu').onclick=e=>{goMenu();e.currentTarget.blur();};
 $('bMode').onclick=e=>{S.sbs=!S.sbs;e.target.textContent=S.sbs?'3D SBS':'Flat';saveSet();e.currentTarget.blur();};
 $('bMode').textContent=S.sbs?'3D SBS':'Flat';
 $('bCalib').onclick=e=>{S.screen='calib';S.paused=false;e.currentTarget.blur();};
-$('bDepth').onclick=e=>{S.depth=clamp(S.depth-.25,0,.7);saveSet();e.currentTarget.blur();};
-$('bDepth2').onclick=e=>{S.depth=clamp(S.depth+.25,0,.7);saveSet();e.currentTarget.blur();};
+$('bDepth').onclick=e=>{S.depth=clamp(S.depth-.25,0,2);saveSet();e.currentTarget.blur();};
+$('bDepth2').onclick=e=>{S.depth=clamp(S.depth+.25,0,2);saveSet();e.currentTarget.blur();};
 $('bSwap').onclick=e=>{S.swap=!S.swap;saveSet();e.currentTarget.blur();};
 $('bPause').onclick=e=>{togglePause();e.currentTarget.blur();};
 $('bAlign').onclick=e=>{S.align=S.align>=24?-24:S.align+4;saveSet();e.currentTarget.blur();};
