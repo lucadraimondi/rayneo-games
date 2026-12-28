@@ -14,12 +14,12 @@ canvas{display:block}</style></head><body>
 <button class="btn" id="bRun">RUNNER</button><button class="btn" id="bRet">RETURN</button>
 <button class="btn" id="bGyro" style="font-size:19px;padding:13px 30px">Enable head-look (phone gyro)</button>
 <p>Swipe = lanes / jump / duck · Drag = paddle · Double-tap = pause</p></div>
-<div id="bar"><button id="bMenu">Menu</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bFlat">Flat</button></div>
+<div id="bar"><button id="bMenu">Menu</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bFlat">Flat</button><button id="bView">First-person</button></div>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
+let firstPerson=true;let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
@@ -166,6 +166,7 @@ document.getElementById('bMenu').onclick=()=>{mode='menu';document.getElementByI
  document.getElementById('bar').style.display='none';};
 document.getElementById('bDepth').onclick=()=>{depth=Math.max(0,depth-.25);store.set('depth',depth);};
 document.getElementById('bDepth2').onclick=()=>{depth=Math.min(3,depth+.25);store.set('depth',depth);};
+document.getElementById('bView').onclick=e=>{firstPerson=!firstPerson;e.target.textContent=firstPerson?'First-person':'Third-person';};
 document.getElementById('bFlat').onclick=e=>{sbs=!sbs;e.target.textContent=sbs?'Flat':'3D SBS';};
 // input
 let drag=null,lastTap=0;
@@ -225,8 +226,14 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  const sw=N.y>0?.5:Math.sin(N.run*11)*.85;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
  cam.fov=54+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
- cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
- cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);
+ if(firstPerson){player.visible=false;
+  const bob2=N.y>0?0:Math.abs(Math.sin(N.run*11))*.09;
+  cam.position.set(N.x,1.72+N.y+bob-(N.duck>0?.55:0),.4);
+  cam.lookAt(N.x+(N.lane*2.2-N.x)*.6+lookYaw*18,1.45+N.y*.7+lookPitch*10,-24);
+  cam.rotation.z+=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.07,-.14,.14);
+ }else{player.visible=true;
+  cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
+  cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);}
  glow.position.set(N.x,3,-4);
  document.getElementById('hud').textContent=N.over?'Crash — tap to run again':
   `RUNNER  ${Math.floor(N.dist)}m  Coins ${N.coins}`;}
