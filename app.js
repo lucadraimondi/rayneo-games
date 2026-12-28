@@ -4,12 +4,16 @@ let W=1280,H=720,DPR=1;
 function resize(){const a=innerWidth,b=innerHeight,s=Math.min(a/1280,b/720);W=1280;H=720;DPR=Math.min(devicePixelRatio||1,2);
 cv.width=W*DPR;cv.height=H*DPR;cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';}
 addEventListener('resize',resize);resize();
-const S={screen:'menu',sbs:localStorage.getItem('sbs')!=='0',depth:+(localStorage.getItem('depth')??.55),swap:localStorage.getItem('swap')==='1',paused:false,time:0,
- hiReturn:+localStorage.getItem('hiReturn')||0,hiRunner:+localStorage.getItem('hiRunner')||0,sound:localStorage.getItem('sound')==='1'};
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+ set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:+(store.get('depth')??.55),swap:store.get('swap')==='1',paused:false,time:0,
+ hiReturn:+store.get('hiReturn')||0,hiRunner:+store.get('hiRunner')||0,sound:store.get('sound')==='1'};
+const inGame=()=>S.screen==='return'||S.screen==='runner';
+function togglePause(){if(inGame())S.paused=!S.paused;return S.paused;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function saveSet(){localStorage.setItem('sbs',S.sbs?'1':'0');localStorage.setItem('depth',S.depth);localStorage.setItem('swap',S.swap?'1':'0');}
-function saveHi(){localStorage.setItem('hiReturn',S.hiReturn);localStorage.setItem('hiRunner',S.hiRunner);}
+function saveSet(){store.set('sbs',S.sbs?'1':'0');store.set('depth',S.depth);store.set('swap',S.swap?'1':'0');}
+function saveHi(){store.set('hiReturn',S.hiReturn);store.set('hiRunner',S.hiRunner);}
 let AC=null;function blip(f,d=.07,type='sine',g=.05){if(!S.sound||typeof AudioContext==='undefined')return;
  try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
  o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);
@@ -25,6 +29,9 @@ const R={};
 function resetReturn(level=0,score=0,lives=3){Object.assign(R,{level,score,lives,combo:0,slabs:LEVELS[level%LEVELS.length](),
  paddle:{x:0,y:.25,w:.42},ball:{x:0,y:.25,z:.06,vx:.12,vy:-.08,vz:.42,stuck:true},msg:'Drag to move · tap to launch',over:false,win:false,wide:0});}
 resetReturn();
+function launchReturn(){if(R.over||!R.ball.stuck)return false;
+ R.ball.stuck=false;R.ball.x=R.paddle.x;R.ball.y=R.paddle.y;R.ball.z=.06;
+ R.ball.vz=.58;R.ball.vx=rnd(-.18,.18);R.ball.vy=-.12;return true;}
 function stepReturn(dt){
  if(R.over)return;const b=R.ball;
  if(b.stuck){b.x=R.paddle.x;b.y=R.paddle.y;return;}
@@ -246,7 +253,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(drag)return; // igno
  try{cv.setPointerCapture(e.pointerId);}catch(err){}
  const p=pos(e);
  drag={id:e.pointerId,x:p.x,y:p.y,sx:p.x,sy:p.y,t:performance.now(),moved:false};});
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||S.paused)return;const p=pos(e);
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pos(e);
+ if(S.paused){drag.x=p.x;drag.y=p.y;drag.sx=p.x;drag.sy=p.y;return;}
  const dx=p.x-drag.x,dy=p.y-drag.y;
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>14)drag.moved=true;
  if(S.screen==='return'&&drag.moved){
@@ -262,37 +270,37 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||S.paused)
 cv.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pos(e),now=performance.now();
  const wasTap=!drag.moved&&now-drag.t<400;
  if(wasTap&&(S.screen==='return'||S.screen==='runner')&&isDoubleTap(lastTapUp,now)){
-   S.paused=!S.paused;lastTapUp=0;drag=null;return;}
+   togglePause();lastTapUp=0;drag=null;return;}
  if(wasTap)lastTapUp=now;
  if(drag&&!drag.moved&&!S.paused){
   if(S.screen==='calib'){S.screen='menu';}
-  else if(S.screen==='menu'){S.screen=(S.sbs?(p.x<640?0:1):0)||p.x<640?'return':'runner';
+  else if(S.screen==='menu'){
     // in SBS each half is a full view: use position within half
     const hx=S.sbs?(p.x%640)*2:p.x;S.screen=hx<640?'return':'runner';
     lastTapUp=0;if(S.screen==='return')resetReturn();else resetRunner();}
   else if(S.screen==='return'){
     if(R.over)resetReturn();
-    else if(R.ball.stuck){R.ball.stuck=false;R.ball.vz=.58;R.ball.vx=rnd(-.18,.18);R.ball.vy=-.12;}}
+    else launchReturn();}
   else if(S.screen==='runner'&&N.over&&performance.now()-(N.overAt||0)>800)resetRunner();
  }
  drag=null;});
-cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId!==drag.id)return;drag=null;S.paused=true;});
+cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId!==drag.id)return;drag=null;if(inGame())S.paused=true;});
 addEventListener('keydown',e=>{
  if(e.repeat&&!(S.screen==='return'&&e.key.startsWith('Arrow')))return;
  if(e.key==='Escape'){goMenu();}
  if(e.key==='['){S.depth=clamp(S.depth-.15,0,1.2);saveSet();}
  if(e.key===']'){S.depth=clamp(S.depth+.15,0,1.2);saveSet();}
  if(e.key==='f'||e.key==='F'){S.sbs=!S.sbs;$('bMode').textContent=S.sbs?'3D SBS':'Flat';saveSet();}
- if(e.key===' '){e.preventDefault();S.paused=!S.paused;}
- if(S.screen==='runner'&&!S.paused){if(e.key==='ArrowLeft'||e.key==='a')runnerMove('left');
-  if(e.key==='ArrowRight'||e.key==='d')runnerMove('right');
-  if(e.key==='ArrowUp'||e.key==='w')runnerMove('up');
-  if(e.key==='ArrowDown'||e.key==='s')runnerMove('down');}
+ if(e.key===' '){e.preventDefault();togglePause();}
+ if(S.screen==='runner'&&!S.paused){if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')runnerMove('left');
+  if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')runnerMove('right');
+  if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')runnerMove('up');
+  if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')runnerMove('down');}
  if(S.screen==='return'&&!S.paused){if(e.key==='ArrowLeft')R.paddle.x=clamp(R.paddle.x-.09,-.85,.85);
   if(e.key==='ArrowRight')R.paddle.x=clamp(R.paddle.x+.09,-.85,.85);
   if(e.key==='ArrowUp')R.paddle.y=clamp(R.paddle.y-.08,-.65,.75);
   if(e.key==='ArrowDown')R.paddle.y=clamp(R.paddle.y+.08,-.65,.75);
-  if(e.key==='Enter'&&R.ball.stuck){R.ball.stuck=false;R.ball.vz=.58;}}
+  if(e.key==='Enter')launchReturn();}
  if(S.screen==='menu'){if(e.key==='1'){S.screen='return';resetReturn();}
   if(e.key==='2'){S.screen='runner';resetRunner();}}
 });
@@ -308,8 +316,8 @@ $('bCalib').onclick=e=>{S.screen='calib';S.paused=false;e.currentTarget.blur();}
 $('bDepth').onclick=e=>{S.depth=clamp(S.depth-.15,0,1.2);saveSet();e.currentTarget.blur();};
 $('bDepth2').onclick=e=>{S.depth=clamp(S.depth+.15,0,1.2);saveSet();e.currentTarget.blur();};
 $('bSwap').onclick=e=>{S.swap=!S.swap;saveSet();e.currentTarget.blur();};
-$('bPause').onclick=e=>{S.paused=!S.paused;e.currentTarget.blur();};
-$('bSound').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'Sound on':'Sound off';localStorage.setItem('sound',S.sound?'1':'0');blip(660,.08);e.currentTarget.blur();};
+$('bPause').onclick=e=>{togglePause();e.currentTarget.blur();};
+$('bSound').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'Sound on':'Sound off';store.set('sound',S.sound?'1':'0');blip(660,.08);e.currentTarget.blur();};
 $('bSound').textContent=S.sound?'Sound on':'Sound off';
 
 let last=performance.now();
@@ -321,4 +329,4 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;
 requestAnimationFrame(frame);
 
 /* test hooks */
-window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS,classifySwipe,spawnChunk,isDoubleTap,draw,goMenu};
+window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS,classifySwipe,spawnChunk,isDoubleTap,draw,goMenu,togglePause,launchReturn,store};

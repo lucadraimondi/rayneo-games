@@ -115,4 +115,30 @@ ok(html.includes('serviceWorker'),'index registers service worker');
 // SBS eye mapping: scene 0..1280 must map exactly onto each 640 half (no crop/shift)
 ok(src.includes('ctx.translate(i*640,0);ctx.scale(.5,1);'),'SBS transform maps scene onto eye half');
 ok(!src.includes('i*640-320'),'no offset SBS transform (left-edge crop bug)');
+
+// pause scoping: menu/calib can never be paused; games can
+G.S.screen='menu';G.S.paused=false;G.togglePause();
+ok(G.S.paused===false,'pause ignored on menu');
+G.S.screen='calib';G.togglePause();
+ok(G.S.paused===false,'pause ignored on calibrate');
+G.S.screen='runner';G.togglePause();
+ok(G.S.paused===true,'pause works in game');G.togglePause();G.S.screen='menu';
+// launch resets stale velocity every time
+G.resetReturn();G.R.ball.vx=9;G.R.ball.vy=9;G.R.ball.vz=9;
+ok(G.launchReturn()&&Math.abs(G.R.ball.vx)<=.18&&G.R.ball.vy===-.12&&G.R.ball.vz===.58,'launch resets velocity');
+ok(G.launchReturn()===false,'launch no-op when ball live');
+// storage that throws (private mode / file://) must not kill the app
+let storageOk=true;
+try{
+ const sb2={console,performance:{now:()=>0},
+  localStorage:{getItem:()=>{throw new Error('denied');},setItem:()=>{throw new Error('denied');}},
+  document:{getElementById:()=>el(),addEventListener:noop,hidden:false},
+  addEventListener:noop,requestAnimationFrame:noop,innerWidth:1280,innerHeight:720,devicePixelRatio:1,setTimeout};
+ sb2.window=sb2;vm.createContext(sb2);vm.runInContext(src,sb2);
+ const G2=sb2.window.__game;G2.S.hiReturn=5;G2.goMenu();G2.draw();
+}catch(e){storageOk=false;console.log('storage error',e.message);}
+ok(storageOk,'app survives throwing localStorage');
+// uppercase WASD handled
+ok(src.includes("e.key.toLowerCase()==='w'"),'uppercase WASD normalized');
+
 console.log(`\n${pass} passed, ${fail} failed (final)`);process.exit(fail?1:0);
