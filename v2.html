@@ -14,7 +14,7 @@ canvas{display:block}</style></head><body>
 <button class="btn" id="bRun">RUNNER</button><button class="btn" id="bRet">RETURN</button>
 <button class="btn" id="bGyro" style="font-size:19px;padding:13px 30px">Enable head-look (phone gyro)</button>
 <p>Swipe = lanes / jump / duck · Drag = paddle · Double-tap = pause</p></div>
-<div id="bar"><button id="bMenu">Menu</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bFlat">Flat</button><button id="bView">First-person</button></div>
+<div id="bar"><button id="bMenu">Menu</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bFlat">Flat</button><button id="bView">First-person</button><button id="bFar">Farther</button></div>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));
 window.addEventListener('error',e=>{const d=document.createElement('div');
@@ -24,7 +24,7 @@ d.textContent='Error: '+(e.message||e.type);document.body.appendChild(d);});</sc
 import * as THREE from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let firstPerson=true;let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
+let firstPerson=true,far=0;let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
@@ -221,6 +221,7 @@ document.getElementById('bMenu').onclick=()=>{mode='menu';document.getElementByI
 document.getElementById('bDepth').onclick=()=>{depth=Math.max(0,depth-.25);store.set('depth',depth);};
 document.getElementById('bDepth2').onclick=()=>{depth=Math.min(3,depth+.25);store.set('depth',depth);};
 document.getElementById('bView').onclick=e=>{firstPerson=!firstPerson;e.target.textContent=firstPerson?'First-person':'Third-person';};
+document.getElementById('bFar').onclick=e=>{far=(far+1)%4;e.target.textContent=['Farther','Far 1','Far 2','Far 3'][far];};
 document.getElementById('bFlat').onclick=e=>{sbs=!sbs;e.target.textContent=sbs?'Flat':'3D SBS';};
 // input
 let drag=null,lastTap=0;
@@ -284,7 +285,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  player.rotation.z=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.16,-.3,.3);
  const sw=N.y>0?.5:Math.sin(N.run*11)*.85;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
- cam.fov=54+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
+ cam.fov=54-far*7+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
  if(firstPerson){player.visible=false;fpArms.visible=true;
   fpArms.position.copy(cam.position);fpArms.rotation.copy(cam.rotation);
   const sw=Math.sin(N.run*11)*.24;
