@@ -228,7 +228,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  cam.fov=54+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
  if(firstPerson){player.visible=false;
   const bob2=N.y>0?0:Math.abs(Math.sin(N.run*11))*.09;
-  cam.position.set(N.x,1.72+N.y+bob-(N.duck>0?.55:0),.4);
+  cam.position.set(N.x,1.72+N.y+bob2-(N.duck>0?.55:0),.4);
   cam.lookAt(N.x+(N.lane*2.2-N.x)*.6+lookYaw*18,1.45+N.y*.7+lookPitch*10,-24);
   cam.rotation.z+=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.07,-.14,.14);
  }else{player.visible=true;
