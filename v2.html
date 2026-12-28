@@ -128,7 +128,7 @@ function makeTrain(lane,z){const g=new THREE.Group();
  for(const bz of[-6.5,6.5]){const bogie=new THREE.Mesh(new THREE.BoxGeometry(1.7,.55,3),
   new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.8}));
   bogie.position.set(0,.28,bz);g.add(bogie);}
- g.position.set(lane*2.2,0,z-8.5);scene.add(g);return{mesh:g,lane,z,type:'train',len:17};}
+ g.position.set(lane*2.2,0,z-8.5);scene.add(g);return{mesh:g,lane,z,type:'train',len:17,tspeed:3+Math.random()*23};}
 const stripeTex=tex((g,w,h)=>{g.fillStyle='#e8c476';g.fillRect(0,0,w,h);g.fillStyle='#241a12';
  for(let x=-h;x<w;x+=90){g.save();g.translate(x,0);g.rotate(.6);g.fillRect(0,-40,42,h+120);g.restore();}},512,256);
 const duckTex=tex((g,w,h)=>{g.fillStyle='#efe6d4';g.fillRect(0,0,w,h);
@@ -261,7 +261,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  if(N.y>0||N.vy>0){N.y+=N.vy*dt;N.vy-=22*dt;if(N.y<0){N.y=0;N.vy=0;}}
  N.duck=Math.max(0,N.duck-dt);N.spawn-=dt;
  if(N.spawn<=0){spawn();N.spawn=Math.max(.95,26/N.speed);}
- for(const o of obs){o.z+=(N.speed+(o.type==='train'?13:0))*dt;o.mesh.position.z=o.z-(o.type==='train'?8.5:0);}
+ for(const o of obs){o.z+=(N.speed+(o.type==='train'?(o.tspeed||13):0))*dt;o.mesh.position.z=o.z-(o.type==='train'?8.5:0);}
  for(const c of coins){c.z+=N.speed*dt;c.mesh.position.z=c.z;c.mesh.rotation.y+=dt*6;}
  for(let i=obs.length-1;i>=0;i--)if(obs[i].z>14){scene.remove(obs[i].mesh);obs.splice(i,1);}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];
