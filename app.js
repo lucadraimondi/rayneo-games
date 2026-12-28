@@ -129,8 +129,8 @@ function drawReturn(g,eye){const P=proj(eye);
   g.beginPath();g.ellipse(p.x,p.y,54,20,0,0,7);g.stroke();}
  // paddle
  const pw=R.wide>0?.62:R.paddle.w,pp=P(R.paddle.x,R.paddle.y,.03);
- g.fillStyle='rgba(239,230,212,.92)';rr(g,pp.x,pp.y,pw*430,92,24);g.fill();
- g.strokeStyle='#c49a52';g.lineWidth=5;rr(g,pp.x,pp.y,pw*430,92,24);g.stroke();
+ g.fillStyle='rgba(239,230,212,.92)';rr(g,pp.x,pp.y,pw*430,58,20);g.fill();
+ g.strokeStyle='#c49a52';g.lineWidth=5;rr(g,pp.x,pp.y,pw*430,58,20);g.stroke();
  // aim arrow
  if(!R.ball.stuck&&R.ball.vz>0){g.strokeStyle='rgba(196,154,82,.8)';g.lineWidth=4;g.beginPath();
   g.moveTo(pp.x,pp.y-70);g.lineTo(pp.x+R.ball.vx*160,pp.y-150);g.stroke();}
