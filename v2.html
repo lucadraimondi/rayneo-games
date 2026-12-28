@@ -107,12 +107,17 @@ function makeTrain(lane,z){const g=new THREE.Group();
  body.position.y=1.75;body.castShadow=true;g.add(body);
  const lamp=new THREE.PointLight(0xffe0a8,25,18);lamp.position.set(0,1.2,9);g.add(lamp);
  g.position.set(lane*2.2,0,z-8.5);scene.add(g);return{mesh:g,lane,z,type:'train',len:17};}
+const stripeTex=tex((g,w,h)=>{g.fillStyle='#e8c476';g.fillRect(0,0,w,h);g.fillStyle='#241a12';
+ for(let x=-h;x<w;x+=90){g.save();g.translate(x,0);g.rotate(.6);g.fillRect(0,-40,42,h+120);g.restore();}},512,256);
+const duckTex=tex((g,w,h)=>{g.fillStyle='#efe6d4';g.fillRect(0,0,w,h);
+ g.strokeStyle='#c49a52';g.lineWidth=26;g.strokeRect(13,13,w-26,h-26);
+ g.fillStyle='#241a12';g.font='bold 150px Georgia';g.textAlign='center';g.fillText('DUCK',w/2,h/2+55);},512,256);
 function makeBarrier(lane,z){const m=new THREE.Mesh(new THREE.BoxGeometry(2,1.05,.35),
- new THREE.MeshStandardMaterial({color:0xc49a52,roughness:.6}));
+ new THREE.MeshStandardMaterial({map:stripeTex,roughness:.6}));
  m.position.set(lane*2.2,.55,z);m.castShadow=true;scene.add(m);return{mesh:m,lane,z,type:'barrier'};}
 function makeSign(lane,z){const g=new THREE.Group();
  const board=new THREE.Mesh(new THREE.BoxGeometry(2.1,1,.18),
-  new THREE.MeshStandardMaterial({color:0xefe6d4,roughness:.7}));board.position.y=2.45;g.add(board);
+  new THREE.MeshStandardMaterial({map:duckTex,roughness:.7}));board.position.y=2.45;g.add(board);
  for(const x of[-1.05,1.05]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3,10),railMat);
   post.position.set(x,1.5,0);g.add(post);}
  g.position.set(lane*2.2,0,z);scene.add(g);return{mesh:g,lane,z,type:'sign'};}
@@ -203,7 +208,12 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const now=performance.now(),
   else if(mode==='return'&&R.over)start('return');
   else if(mode==='runner'&&N.over)start('runner');}
  drag=null;});
-function move(dir){if(N.over)return;
+let AC=null;function blip(f,d=.08,g=.05){try{AC=AC||new AudioContext();
+ if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
+ o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);
+ v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
+ o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function move(dir){blip(dir==='up'?420:dir==='down'?200:300,.07,.035);if(N.over)return;
  if(dir==='left')N.lane=Math.max(-1,N.lane-1);
  if(dir==='right')N.lane=Math.min(1,N.lane+1);
  if(dir==='up'&&N.y<=.01){N.vy=8.4;N.duck=0;}
@@ -222,12 +232,12 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  for(const c of coins){c.z+=N.speed*dt;c.mesh.position.z=c.z;c.mesh.rotation.y+=dt*6;}
  for(let i=obs.length-1;i>=0;i--)if(obs[i].z>14){scene.remove(obs[i].mesh);obs.splice(i,1);}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];
-  if(Math.abs(c.z)<1&&Math.abs(N.x-c.lane*2.2)<1&&N.y<1.4){N.coins++;scene.remove(c.mesh);coins.splice(i,1);}
+  if(Math.abs(c.z)<1&&Math.abs(N.x-c.lane*2.2)<1&&N.y<1.4){N.coins++;blip(880+N.coins%8*40,.07,.05);scene.remove(c.mesh);coins.splice(i,1);}
   else if(c.z>8){scene.remove(c.mesh);coins.splice(i,1);}}
  for(const o of obs){const inZ=o.type==='train'?(o.z>0&&o.z<17):Math.abs(o.z)<.8;
   if(!inZ||Math.abs(N.x-o.lane*2.2)>1)continue;
   const hit=o.type==='barrier'?N.y<.85:o.type==='sign'?(N.duck<=0&&N.y<1.7):N.y<2.6;
-  if(hit){N.over=true;break;}}
+  if(hit){N.over=true;blip(110,.35,.1);break;}}
  groundTex.offset.y=(N.dist/6)%1;
  for(const s of sleepers){s.position.z+=N.speed*dt;if(s.position.z>8)s.position.z-=184;}
  for(const m of pillars){m.position.z+=N.speed*dt;if(m.position.z>9)m.position.z-=144;}
@@ -263,7 +273,7 @@ function stepReturn(dt){if(R.over)return;
     Math.abs(ball.position.z-s.mesh.position.z)<.7&&
     Math.abs(ball.position.x-s.mesh.position.x)<1&&
     Math.abs(ball.position.y-s.mesh.position.y)<.65){
-   s.hp--;R.score+=50;if(s.hp<=0)s.mesh.visible=false;R.vz*=-1.02;break;}}
+   s.hp--;R.score+=50;blip(560,.07,.06);if(s.hp<=0)s.mesh.visible=false;R.vz*=-1.02;break;}}
   if(R.vz>0&&ball.position.z>2.4){
    if(Math.abs(ball.position.x-paddle.position.x)<1.9&&
       Math.abs(ball.position.y-paddle.position.y)<.8){
@@ -271,11 +281,16 @@ function stepReturn(dt){if(R.over)return;
     R.vx=THREE.MathUtils.clamp((ball.position.x-paddle.position.x)*2.6,-6,6);
     R.vy=THREE.MathUtils.clamp((ball.position.y-paddle.position.y)*2,-4,4)||1;
    }else{R.lives--;if(R.lives<=0)R.over=true;else R.stuck=true;}}}
+ for(let i=trail.length-1;i>0;i--){trail[i].position.copy(trail[i-1].position);trail[i].visible=!R.stuck;}
+ trail[0].position.copy(ball.position);trail[0].visible=!R.stuck;
  cam.position.set(paddle.position.x*.25,0,8.5);
  cam.lookAt(lookYaw*14,lookPitch*8,-14);
  glow.position.copy(ball.position);
  document.getElementById('hud').textContent=R.over?'Game over — tap again':
   `RETURN  Score ${R.score}  Lives ${R.lives}${R.stuck?'  Tap to launch':''}`;}
+const trail=[];for(let i=0;i<16;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),
+ new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.3*(1-i/16)}));
+ t.visible=false;retGroup.add(t);trail.push(t);}
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!paused&&mode==='runner')stepRunner(dt);
