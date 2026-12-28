@@ -2,7 +2,7 @@
 /* Offline after first load (airport). Network-first: online always gets
    the newest build (stale-while-revalidate served the previous version
    and raced on reload); cache is the no-signal fallback. */
-const CACHE='rayneo-v2';
+const CACHE='rayneo-v3';
 const FILES=['./','index.html','app.js','qr.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
