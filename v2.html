@@ -5,11 +5,11 @@
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 35%,#2a1d12,#070605 75%);color:#efe6d4;z-index:5;text-align:center}
 #ui h1{font-size:52px;margin:0;font-weight:normal}#ui p{color:#cbbfa5;margin:0 20px}
 .btn{background:rgba(239,230,212,.06);border:2px solid #8a6d3b;color:#efe6d4;border-radius:18px;padding:22px 54px;font:30px Georgia;cursor:pointer}
-#hud{position:fixed;top:10px;left:0;right:0;text-align:center;color:#efe6d4;font-size:24px;z-index:4;text-shadow:0 2px 8px #000;pointer-events:none}
+#hud{position:fixed;top:10px;left:0;right:0;display:flex;color:#efe6d4;font-size:22px;z-index:4;text-shadow:0 2px 8px #000;pointer-events:none}#hud span{flex:1;text-align:center}
 #bar{position:fixed;bottom:12px;left:0;right:0;display:none;justify-content:center;gap:10px;z-index:4}
 #bar button{background:rgba(20,16,12,.7);color:#efe6d4;border:1px solid #8a6d3b;border-radius:999px;padding:9px 16px;font:15px Georgia}
 canvas{display:block}</style></head><body>
-<div id="hud"></div>
+<div id="hud"><span id="hudL"></span><span id="hudR"></span></div>
 <div id="ui"><h1>Inside the game</h1><p>Glasses 3D on (Volume + Spatial). Full field of view, real stereo cameras.</p>
 <button class="btn" id="bRun">RUNNER</button><button class="btn" id="bRet">RETURN</button>
 <button class="btn" id="bGyro" style="font-size:19px;padding:13px 30px">Enable head-look (phone gyro)</button>
@@ -24,7 +24,9 @@ d.textContent='Error: '+(e.message||e.type);document.body.appendChild(d);});</sc
 import * as THREE from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let firstPerson=true,far=0;let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
+let firstPerson=true,far=0;
+function setHud(t){const l=document.getElementById('hudL'),r=document.getElementById('hudR');
+ if(l&&l.textContent!==t){l.textContent=t;r.textContent=sbs?t:'';}}let depth=+(store.get('depth')||1.1), sbs=true, mode='menu', paused=false;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
@@ -301,8 +303,8 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
   cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
   cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);}
  glow.position.set(N.x,3,-4);
- document.getElementById('hud').textContent=N.over?'Crash — tap to run again':
-  `RUNNER  ${Math.floor(N.dist)}m  Coins ${N.coins}`;}
+ setHud(N.over?'Crash — tap to run again':
+  `RUNNER  ${Math.floor(N.dist)}m  Coins ${N.coins}`);}
 function stepReturn(dt){if(R.over)return;
  if(R.stuck){ball.position.set(paddle.position.x,paddle.position.y+.65,2.4);}
  else{ball.position.x+=R.vx*dt;ball.position.y+=R.vy*dt;ball.position.z+=R.vz*dt;
@@ -326,8 +328,8 @@ function stepReturn(dt){if(R.over)return;
  cam.position.set(paddle.position.x*.25,0,8.5);
  cam.lookAt(lookYaw*14,lookPitch*8,-14);
  glow.position.copy(ball.position);
- document.getElementById('hud').textContent=R.over?'Game over — tap again':
-  `RETURN  Score ${R.score}  Lives ${R.lives}${R.stuck?'  Tap to launch':''}`;}
+ setHud(R.over?'Game over — tap again':
+  `RETURN  Score ${R.score}  Lives ${R.lives}${R.stuck?'  Tap to launch':''}`);}
 const trail=[];for(let i=0;i<16;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),
  new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.3*(1-i/16)}));
  t.visible=false;retGroup.add(t);trail.push(t);}
@@ -336,7 +338,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if(!paused&&mode==='runner')stepRunner(dt);
  if(!paused&&mode==='return')stepReturn(dt);
  const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix();
- if(sbs&&mode!=='menu'){const sep=.032*depth;
+ if(sbs&&mode!=='menu'){const sep=.02*Math.min(depth,1.4);
   renderer.setScissorTest(true);
   for(let i=0;i<2;i++){const eye=i?1:-1;
    renderer.setViewport(i*w/2,0,w/2,h);renderer.setScissor(i*w/2,0,w/2,h);
