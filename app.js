@@ -6,7 +6,7 @@ cv.width=W*DPR;cv.height=H*DPR;cv.style.width=innerWidth+'px';cv.style.height=in
 addEventListener('resize',resize);resize();
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
-const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(2,+(store.get('depth')??.35)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
+const S={screen:'menu',sbs:store.get('sbs')!=='0',depth:Math.min(2,+(store.get('depth')??1.1)),align:+(store.get('align')||0),swap:store.get('swap')==='1',paused:false,time:0,
  hiReturn:+store.get('hiReturn')||0,hiRunner:+store.get('hiRunner')||0,sound:store.get('sound')==='1'};
 const inGame=()=>S.screen==='return'||S.screen==='runner';
 function togglePause(){if(inGame())S.paused=!S.paused;return S.paused;}
