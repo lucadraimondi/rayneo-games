@@ -7,3 +7,4 @@ Setup: 1) Open link on iPhone (scan QR), rotate sideways. 2) Glasses on, press V
 RETURN: drag thumb = paddle, tap = launch, double-tap = pause. 5 levels, landing ring shows where ball returns.
 RUNNER: swipe left/right lane, up jump, down duck (chain swipes work). Trains/barriers/DUCK signs/coins.
 Depth feels off? Calibrate button: one fused cross = right. Double/pull = Depth − or Flat.
+Works offline after first load (open once on Wi-Fi before the airport).

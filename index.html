@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RayNeo — RETURN + RUNNER</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0908'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23c49a52'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#070605;color:#efe6d4;font-family:Georgia,'Times New Roman',serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#1a1510,#070605 70%)}
@@ -16,4 +17,7 @@ button:active{background:#8a6d3b;color:#111}
 <button id="bMenu">Menu</button><button id="bMode">3D SBS</button><button id="bDepth">Depth −</button><button id="bDepth2">Depth +</button><button id="bSwap">Swap eyes</button><button id="bPause">Pause</button><button id="bCalib">Calibrate</button><button id="bSound">Sound off</button>
 </div>
 <div id="rotate">Rotate your phone sideways.<br><br>Glasses: press Volume + Spatial for 3D.</div>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')
+navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>

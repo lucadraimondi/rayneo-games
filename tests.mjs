@@ -82,7 +82,8 @@ ok(G.isDoubleTap(1000,1400)===false&&G.isDoubleTap(0,100)===false,'slow/first ta
 G.resetReturn();G.R.paddle.x=.5;G.R.paddle.y=-.2;G.stepReturn(1/60);
 ok(G.R.ball.x===.5&&G.R.ball.y===-.2,'stuck ball tracks paddle');
 // runner: input right after crash does not instantly restart; later input does
-G.resetRunner();G.N.over=true;G.N.overAt=0;G.N.dist=123; // sandbox clock stubbed to 0G.runnerMove('left');
+G.resetRunner();G.N.over=true;G.N.overAt=0;G.N.dist=123; // sandbox clock stubbed to 0
+G.runnerMove('left');
 ok(G.N.over&&G.N.dist===123,'crash guard blocks instant restart');
 G.N.overAt=-1000;G.runnerMove('left');
 ok(!G.N.over&&G.N.dist===0,'later input restarts runner');
@@ -103,4 +104,12 @@ const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const ids=[...src.matchAll(/\$\('(b\w+)'\)/g)].map(m=>m[1]);
 ok(ids.length>=8&&ids.every(id=>html.includes(`id="${id}"`)),'all wired button ids in index.html: '+[...new Set(ids)].join(','));
 
-console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
+
+// paused-state traps: menu/calib must never inherit a frozen pause
+G.S.screen='runner';G.S.paused=true;G.goMenu();
+ok(G.S.screen==='menu'&&G.S.paused===false,'goMenu clears pause');
+// offline: service worker caches the game files, index registers it
+const sw=fs.readFileSync(new URL('./sw.js',import.meta.url),'utf8');
+ok(sw.includes('index.html')&&sw.includes('app.js'),'sw caches index + app.js');
+ok(html.includes('serviceWorker'),'index registers service worker');
+console.log(`\n${pass} passed, ${fail} failed (final)`);process.exit(fail?1:0);
