@@ -112,4 +112,7 @@ ok(G.S.screen==='menu'&&G.S.paused===false,'goMenu clears pause');
 const sw=fs.readFileSync(new URL('./sw.js',import.meta.url),'utf8');
 ok(sw.includes('index.html')&&sw.includes('app.js'),'sw caches index + app.js');
 ok(html.includes('serviceWorker'),'index registers service worker');
+// SBS eye mapping: scene 0..1280 must map exactly onto each 640 half (no crop/shift)
+ok(src.includes('ctx.translate(i*640,0);ctx.scale(.5,1);'),'SBS transform maps scene onto eye half');
+ok(!src.includes('i*640-320'),'no offset SBS transform (left-edge crop bug)');
 console.log(`\n${pass} passed, ${fail} failed (final)`);process.exit(fail?1:0);

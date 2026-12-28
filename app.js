@@ -122,13 +122,13 @@ function drawReturn(g,eye){const P=proj(eye);
   g.beginPath();g.ellipse(p.x,p.y,54,20,0,0,7);g.stroke();}
  // paddle
  const pw=R.wide>0?.62:R.paddle.w,pp=P(R.paddle.x,R.paddle.y,.03);
- g.fillStyle='rgba(239,230,212,.92)';rr(g,pp.x,pp.y,pw*430,120,26);g.fill();
- g.strokeStyle='#c49a52';g.lineWidth=5;rr(g,pp.x,pp.y,pw*430,120,26);g.stroke();
+ g.fillStyle='rgba(239,230,212,.92)';rr(g,pp.x,pp.y,pw*430,92,24);g.fill();
+ g.strokeStyle='#c49a52';g.lineWidth=5;rr(g,pp.x,pp.y,pw*430,92,24);g.stroke();
  // aim arrow
  if(!R.ball.stuck&&R.ball.vz>0){g.strokeStyle='rgba(196,154,82,.8)';g.lineWidth=4;g.beginPath();
   g.moveTo(pp.x,pp.y-70);g.lineTo(pp.x+R.ball.vx*160,pp.y-150);g.stroke();}
  // ball
- const b=R.ball.stuck?{x:R.paddle.x,y:R.paddle.y,z:.07}:R.ball,bp=P(b.x,b.y,b.z);
+ const b=R.ball.stuck?{x:R.paddle.x,y:R.paddle.y-.17,z:.07}:R.ball,bp=P(b.x,b.y,b.z);
  const rad=lerp(34,11,b.z);const gr=g.createRadialGradient(bp.x-rad/3,bp.y-rad/3,2,bp.x,bp.y,rad);
  gr.addColorStop(0,'#fff8ea');gr.addColorStop(1,'#c49a52');g.fillStyle=gr;
  g.beginPath();g.arc(bp.x,bp.y,rad,0,7);g.fill();
@@ -189,7 +189,7 @@ function drawRunner(g,eye){
  g.fillStyle='#c49a52';rr(g,bx,shY+48*duck,58,66*duck,12);g.fill(); // pack
  hud(g,`RUNNER   Score ${N.score}   Coins ${N.coins}   Best ${S.hiRunner}`);
  if(N.over)center(g,N.msg,44,330);
- else if(N.run<3)center(g,'Swipe ← → change lane · ↑ jump · ↓ duck',30,660);
+ else if(N.run<3)center(g,'Swipe ← → change lane · ↑ jump · ↓ duck',30,160);
 }
 function hud(g,t){g.fillStyle='rgba(10,8,6,.65)';g.fillRect(240,58,800,52);
  g.fillStyle='#efe6d4';g.font='30px Georgia';g.textAlign='center';g.fillText(t,640,94);}
@@ -224,7 +224,7 @@ function draw(){
  for(let i=0;i<views.length;i++){
   const eye=S.swap?-views[i]:views[i];
   ctx.save();
-  if(S.sbs){ctx.beginPath();ctx.rect(i*640,0,640,720);ctx.clip();ctx.translate(i*640-320,0);ctx.scale(.5,1);ctx.translate(320,0);}
+  if(S.sbs){ctx.beginPath();ctx.rect(i*640,0,640,720);ctx.clip();ctx.translate(i*640,0);ctx.scale(.5,1);}
   if(S.screen==='menu')drawMenu(ctx,eye);
   else if(S.screen==='calib')drawCalib(ctx,eye);
   else if(S.screen==='return')drawReturn(ctx,eye);
