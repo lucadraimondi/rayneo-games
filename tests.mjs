@@ -64,4 +64,14 @@ for(let t=0;t<60*300;t++){const L=G.landing();
  G.stepReturn(1/60);
  if(!isFinite(G.R.ball.x+G.R.ball.y+G.R.ball.z))sane=false;}
 ok(sane,'RETURN 5-min soak finite');
+
+// duck lasts long enough for early swipe; sound off by default (airport)
+G.resetRunner();G.runnerMove('down');ok(G.N.duck>=.75,'duck window >=.75s');
+ok(G.S.sound===false,'sound off by default');
+// chunk spacing: simulate spawns, obstacles never in all 3 lanes within 3z band
+let band=true;G.resetRunner();
+for(let t=0;t<60*120;t++){G.N.over=false;G.stepRunner(1/60);
+ const near=G.N.obs.filter(o=>o.z>0&&o.z<3);
+ if(new Set(near.map(o=>o.lane)).size>=3)band=false;}
+ok(band,'live spawn stream never walls all lanes');
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
