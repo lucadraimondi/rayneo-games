@@ -193,16 +193,19 @@ const slabs=[];let paddle,ball;
 // state
 const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0};
 const R={vx:.8,vy:.6,vz:-9,stuck:true,score:0,lives:3,over:false};
-let lookYaw=0,lookPitch=0,baseA=null,baseB=null;
+let lookYaw=0,lookPitch=0,baseA=null,baseB=null,baseG=null;
+addEventListener('orientationchange',()=>{baseA=null;});
 addEventListener('deviceorientation',e=>{if(e.alpha==null)return;
- if(baseA===null){baseA=e.alpha;baseB=e.beta;}
+ if(baseA===null){baseA=e.alpha;baseB=e.beta;baseG=e.gamma;}
  let d=e.alpha-baseA;if(d>180)d-=360;if(d<-180)d+=360;
+ const landscape=innerWidth>innerHeight;
  lookYaw=THREE.MathUtils.clamp(-d*Math.PI/180*.7,-.6,.6);
- lookPitch=THREE.MathUtils.clamp((e.beta-baseB)*Math.PI/180*.5,-.35,.35);});
+ const pd=landscape?(e.gamma-baseG):(e.beta-baseB);
+ lookPitch=THREE.MathUtils.clamp(pd*Math.PI/180*.5,-.35,.35);});
 document.getElementById('bGyro').onclick=async e=>{
  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)
   await DeviceOrientationEvent.requestPermission().catch(()=>{});
- e.target.textContent='Head-look on — move phone/head';};
+ baseA=null;e.target.textContent='Head-look on — move phone/head';};
 function start(m){mode=m;paused=false;document.getElementById('ui').style.display='none';
  document.getElementById('bar').style.display='flex';
  retGroup.visible=m==='return';player.visible=m==='runner';
