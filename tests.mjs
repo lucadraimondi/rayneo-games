@@ -74,4 +74,33 @@ for(let t=0;t<60*120;t++){G.N.over=false;G.stepRunner(1/60);
  const near=G.N.obs.filter(o=>o.z>0&&o.z<3);
  if(new Set(near.map(o=>o.lane)).size>=3)band=false;}
 ok(band,'live spawn stream never walls all lanes');
+
+// double-tap pause: only two quick taps; swipes never reach this (moved taps excluded in handler)
+ok(G.isDoubleTap(1000,1300)===true,'double tap within 350ms');
+ok(G.isDoubleTap(1000,1400)===false&&G.isDoubleTap(0,100)===false,'slow/first tap not double');
+// stuck RETURN ball follows paddle (keyboard move then launch)
+G.resetReturn();G.R.paddle.x=.5;G.R.paddle.y=-.2;G.stepReturn(1/60);
+ok(G.R.ball.x===.5&&G.R.ball.y===-.2,'stuck ball tracks paddle');
+// runner: input right after crash does not instantly restart; later input does
+G.resetRunner();G.N.over=true;G.N.overAt=0;G.N.dist=123; // sandbox clock stubbed to 0G.runnerMove('left');
+ok(G.N.over&&G.N.dist===123,'crash guard blocks instant restart');
+G.N.overAt=-1000;G.runnerMove('left');
+ok(!G.N.over&&G.N.dist===0,'later input restarts runner');
+
+// draw smoke: every screen, SBS + flat + paused, with live obstacles/ball
+let drawOk=true;
+try{
+ G.resetRunner();for(let i=0;i<5;i++)G.spawnChunk();
+ G.resetReturn();G.R.ball.stuck=false;
+ for(const scr of ['menu','calib','return','runner'])
+  for(const sbs of [true,false])for(const paused of [false,true]){
+   G.S.screen=scr;G.S.sbs=sbs;G.S.paused=paused;G.draw();}
+ G.S.paused=false;G.S.screen='menu';
+}catch(e){drawOk=false;console.log('draw error',e.message);}
+ok(drawOk,'draw all screens SBS/flat/paused without error');
+// every button id app.js wires exists in index.html
+const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const ids=[...src.matchAll(/\$\('(b\w+)'\)/g)].map(m=>m[1]);
+ok(ids.length>=8&&ids.every(id=>html.includes(`id="${id}"`)),'all wired button ids in index.html: '+[...new Set(ids)].join(','));
+
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

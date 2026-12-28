@@ -11,7 +11,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 function saveSet(){localStorage.setItem('sbs',S.sbs?'1':'0');localStorage.setItem('depth',S.depth);localStorage.setItem('swap',S.swap?'1':'0');}
 function saveHi(){localStorage.setItem('hiReturn',S.hiReturn);localStorage.setItem('hiRunner',S.hiRunner);}
 let AC=null;function blip(f,d=.07,type='sine',g=.05){if(!S.sound||typeof AudioContext==='undefined')return;
- try{AC=AC||new AudioContext();const o=AC.createOscillator(),v=AC.createGain();
+ try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
  o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);
  v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
 
@@ -26,7 +26,8 @@ function resetReturn(level=0,score=0,lives=3){Object.assign(R,{level,score,lives
  paddle:{x:0,y:.25,w:.42},ball:{x:0,y:.25,z:.06,vx:.12,vy:-.08,vz:.42,stuck:true},msg:'Drag to move · tap to launch',over:false,win:false,wide:0});}
 resetReturn();
 function stepReturn(dt){
- if(R.over||R.ball.stuck)return;const b=R.ball;
+ if(R.over)return;const b=R.ball;
+ if(b.stuck){b.x=R.paddle.x;b.y=R.paddle.y;return;}
  const steps=Math.max(1,Math.ceil(dt/0.008)),h=dt/steps;
  for(let i=0;i<steps;i++){
   b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
@@ -73,7 +74,7 @@ function spawnChunk(){
  const cl=lanes[2];for(let i=0;i<6;i++)N.coinArr.push({lane:cl,z:z+i*3,y:pattern===1&&i>1&&i<4?1:0,taken:false});
 }
 function runnerMove(dir){
- if(N.over){resetRunner();return;}
+ if(N.over){if(performance.now()-(N.overAt||0)>800)resetRunner();return;}
  if(dir==='left')N.lane=clamp(N.lane-1,-1,1);
  if(dir==='right')N.lane=clamp(N.lane+1,-1,1);
  if(dir==='up'){if(N.y<=0.01){blip(300,.08,'sine',.03);N.vy=7.2;N.duck=0;}else N.jumpBuf=.15;}
@@ -98,7 +99,7 @@ function stepRunner(dt){
    if(o.type==='barrier')hit=N.y<0.75;
    if(o.type==='sign')hit=N.duck<=0&&N.y<1.4;
    if(o.type==='train')hit=N.y<1.55;
-   if(hit){blip(110,.25,'triangle',.09);N.over=true;S.hiRunner=Math.max(S.hiRunner,N.score);saveHi();N.msg='Crash — tap to run again';return;}
+   if(hit){blip(110,.25,'triangle',.09);N.over=true;S.hiRunner=Math.max(S.hiRunner,N.score);saveHi();N.msg='Crash — tap to run again';N.overAt=performance.now();return;}
  }
 }
 
@@ -228,7 +229,7 @@ function draw(){
   else if(S.screen==='calib')drawCalib(ctx,eye);
   else if(S.screen==='return')drawReturn(ctx,eye);
   else drawRunner(ctx,eye);
-  if(S.paused)center(ctx,'Paused',52,380);
+  if(S.paused)center(ctx,'Paused — double-tap or Space',40,380);
   ctx.restore();
  }
  if(S.sbs){ctx.fillStyle='#000';ctx.fillRect(638,0,4,720);}
@@ -238,13 +239,14 @@ function draw(){
 const SWIPE_PX=26;
 function classifySwipe(tx,ty){if(Math.max(Math.abs(tx),Math.abs(ty))<SWIPE_PX)return null;
  return Math.abs(tx)>Math.abs(ty)?(tx>0?'right':'left'):(ty>0?'down':'up');}
-let drag=null,lastTap=0;
+let drag=null,lastTapUp=0;
+function isDoubleTap(prev,now){return prev>0&&now-prev<350;}
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1280,y:(e.clientY-r.top)/r.height*720};}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);
- const p=pos(e),now=performance.now();
- if(now-lastTap<320){S.paused=!S.paused;lastTap=0;drag=null;return;} lastTap=now;
- drag={x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false,swiped:false};});
-cv.addEventListener('pointermove',e=>{if(!drag||S.paused)return;const p=pos(e);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(drag)return; // ignore second touches
+ try{cv.setPointerCapture(e.pointerId);}catch(err){}
+ const p=pos(e);
+ drag={id:e.pointerId,x:p.x,y:p.y,sx:p.x,sy:p.y,t:performance.now(),moved:false};});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||S.paused)return;const p=pos(e);
  const dx=p.x-drag.x,dy=p.y-drag.y;
  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>14)drag.moved=true;
  if(S.screen==='return'&&drag.moved){
@@ -257,22 +259,27 @@ cv.addEventListener('pointermove',e=>{if(!drag||S.paused)return;const p=pos(e);
    if(dir){runnerMove(dir);drag.sx=p.x;drag.sy=p.y;} // anchor resets: chain swipes fire immediately
  }
  drag.x=p.x;drag.y=p.y;});
-cv.addEventListener('pointerup',e=>{const p=pos(e);
+cv.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pos(e),now=performance.now();
+ const wasTap=!drag.moved&&now-drag.t<400;
+ if(wasTap&&(S.screen==='return'||S.screen==='runner')&&isDoubleTap(lastTapUp,now)){
+   S.paused=!S.paused;lastTapUp=0;drag=null;return;}
+ if(wasTap)lastTapUp=now;
  if(drag&&!drag.moved&&!S.paused){
   if(S.screen==='calib'){S.screen='menu';}
   else if(S.screen==='menu'){S.screen=(S.sbs?(p.x<640?0:1):0)||p.x<640?'return':'runner';
     // in SBS each half is a full view: use position within half
     const hx=S.sbs?(p.x%640)*2:p.x;S.screen=hx<640?'return':'runner';
-    if(S.screen==='return')resetReturn();else resetRunner();}
+    lastTapUp=0;if(S.screen==='return')resetReturn();else resetRunner();}
   else if(S.screen==='return'){
     if(R.over)resetReturn();
     else if(R.ball.stuck){R.ball.stuck=false;R.ball.vz=.58;R.ball.vx=rnd(-.18,.18);R.ball.vy=-.12;}}
-  else if(S.screen==='runner'&&N.over)resetRunner();
+  else if(S.screen==='runner'&&N.over&&performance.now()-(N.overAt||0)>800)resetRunner();
  }
  drag=null;});
-cv.addEventListener('pointercancel',()=>{drag=null;S.paused=true;});
+cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId!==drag.id)return;drag=null;S.paused=true;});
 addEventListener('keydown',e=>{
- if(e.key==='Escape')S.screen='menu';
+ if(e.repeat&&!(S.screen==='return'&&e.key.startsWith('Arrow')))return;
+ if(e.key==='Escape'){syncHi();S.screen='menu';}
  if(e.key==='['){S.depth=clamp(S.depth-.15,0,1.2);saveSet();}
  if(e.key===']'){S.depth=clamp(S.depth+.15,0,1.2);saveSet();}
  if(e.key==='f'||e.key==='F'){S.sbs=!S.sbs;$('bMode').textContent=S.sbs?'3D SBS':'Flat';saveSet();}
@@ -290,16 +297,18 @@ addEventListener('keydown',e=>{
   if(e.key==='2'){S.screen='runner';resetRunner();}}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=true;});
+if(typeof matchMedia!=='undefined')matchMedia('(orientation: portrait)').addEventListener?.('change',e=>{if(e.matches)S.paused=true;});
+function syncHi(){S.hiReturn=Math.max(S.hiReturn,R.score);S.hiRunner=Math.max(S.hiRunner,N.score);saveHi();}
 const $=id=>document.getElementById(id);
-$('bMenu').onclick=()=>S.screen='menu';
-$('bMode').onclick=e=>{S.sbs=!S.sbs;e.target.textContent=S.sbs?'3D SBS':'Flat';saveSet();};
+$('bMenu').onclick=e=>{syncHi();S.screen='menu';e.currentTarget.blur();};
+$('bMode').onclick=e=>{S.sbs=!S.sbs;e.target.textContent=S.sbs?'3D SBS':'Flat';saveSet();e.currentTarget.blur();};
 $('bMode').textContent=S.sbs?'3D SBS':'Flat';
-$('bCalib').onclick=()=>S.screen='calib';
-$('bDepth').onclick=()=>{S.depth=clamp(S.depth-.15,0,1.2);saveSet();};
-$('bDepth2').onclick=()=>{S.depth=clamp(S.depth+.15,0,1.2);saveSet();};
-$('bSwap').onclick=()=>{S.swap=!S.swap;saveSet();};
-$('bPause').onclick=()=>S.paused=!S.paused;
-$('bSound').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'Sound on':'Sound off';localStorage.setItem('sound',S.sound?'1':'0');blip(660,.08);};
+$('bCalib').onclick=e=>{S.screen='calib';e.currentTarget.blur();};
+$('bDepth').onclick=e=>{S.depth=clamp(S.depth-.15,0,1.2);saveSet();e.currentTarget.blur();};
+$('bDepth2').onclick=e=>{S.depth=clamp(S.depth+.15,0,1.2);saveSet();e.currentTarget.blur();};
+$('bSwap').onclick=e=>{S.swap=!S.swap;saveSet();e.currentTarget.blur();};
+$('bPause').onclick=e=>{S.paused=!S.paused;e.currentTarget.blur();};
+$('bSound').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'Sound on':'Sound off';localStorage.setItem('sound',S.sound?'1':'0');blip(660,.08);e.currentTarget.blur();};
 $('bSound').textContent=S.sound?'Sound on':'Sound off';
 
 let last=performance.now();
@@ -311,4 +320,4 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;
 requestAnimationFrame(frame);
 
 /* test hooks */
-window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS,classifySwipe,spawnChunk};
+window.__game={S,R,N,resetReturn,resetRunner,stepReturn,stepRunner,runnerMove,landing,LEVELS,classifySwipe,spawnChunk,isDoubleTap,draw};
