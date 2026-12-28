@@ -25,7 +25,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth
 renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
 addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x1a120c,25,120);
-const cam=new THREE.PerspectiveCamera(86,innerWidth/innerHeight,.1,300);
+const cam=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,300);
 scene.add(new THREE.HemisphereLight(0xffe6c4,0x2a1d12,1.15));
 const sun=new THREE.DirectionalLight(0xffd9a0,2.2);sun.position.set(-18,30,10);sun.castShadow=true;scene.add(sun);
 const glow=new THREE.PointLight(0xe8c476,60,40);scene.add(glow);
@@ -215,7 +215,7 @@ function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist
  player.rotation.z=THREE.MathUtils.clamp((N.lane*2.2-N.x)*-.16,-.3,.3);
  const sw=N.y>0?.5:Math.sin(N.run*11)*.85;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
- cam.fov=86+Math.min(10,(N.speed-15)*.45);cam.updateProjectionMatrix();
+ cam.fov=54+Math.min(6,(N.speed-15)*.25);cam.updateProjectionMatrix();
  cam.position.set(N.x*.55,2.7+N.y*.35,6.4);
  cam.lookAt(N.x*.8+lookYaw*18,1.55+lookPitch*10,-24);
  glow.position.set(N.x,3,-4);
@@ -249,7 +249,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if(!paused&&mode==='runner')stepRunner(dt);
  if(!paused&&mode==='return')stepReturn(dt);
  const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix();
- if(sbs&&mode!=='menu'){const sep=.055*depth;
+ if(sbs&&mode!=='menu'){const sep=.032*depth;
   renderer.setScissorTest(true);
   for(let i=0;i<2;i++){const eye=i?1:-1;
    renderer.setViewport(i*w/2,0,w/2,h);renderer.setScissor(i*w/2,0,w/2,h);
