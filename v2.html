@@ -202,6 +202,7 @@ addEventListener('deviceorientation',e=>{if(e.alpha==null)return;
  let d=e.alpha-baseA;if(d>180)d-=360;if(d<-180)d+=360;
  const landscape=innerWidth>innerHeight;
  lookYaw=THREE.MathUtils.clamp(-d*Math.PI/180*.7,-.6,.6);
+ baseA+=d*.002; // slow drift correction toward center
  const pd=landscape?(e.gamma-baseG):(e.beta-baseB);
  lookPitch=THREE.MathUtils.clamp(pd*Math.PI/180*.5,-.35,.35);});
 document.getElementById('bGyro').onclick=async e=>{
