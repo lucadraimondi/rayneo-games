@@ -344,7 +344,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   for(let i=0;i<2;i++){const eye=i?1:-1;
    renderer.setViewport(i*w/2,0,w/2,h);renderer.setScissor(i*w/2,0,w/2,h);
    const saveX=cam.position.x;cam.position.x+=eye*sep;
-   cam.aspect=(w/2)/h;cam.setViewOffset(w/2,h,eye*w*align,0,w/2,h);cam.updateProjectionMatrix();
+   cam.aspect=(w/2)/h;cam.setViewOffset(w/2,h,-eye*w*align,0,w/2,h);cam.updateProjectionMatrix();
    renderer.render(scene,cam);cam.position.x=saveX;}
   renderer.setScissorTest(false);
  }else{cam.clearViewOffset();renderer.setViewport(0,0,w,h);renderer.render(scene,cam);}}
