@@ -268,7 +268,7 @@ addEventListener('keydown',e=>{if(mode==='runner'){
  if(e.key==='ArrowUp')move('up');if(e.key==='ArrowDown')move('down');}
  if(mode==='return'){if(e.key==='ArrowLeft')paddle.position.x-=.5;
   if(e.key==='ArrowRight')paddle.position.x+=.5;if(e.key==='Enter')R.stuck=false;}});
-function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(34,15+N.dist*.025);N.dist+=N.speed*dt;
+function stepRunner(dt){if(N.over)return;N.run+=dt;N.speed=Math.min(48,(15+N.dist*.025)*(1+Math.floor(N.coins/50)*.2));N.dist+=N.speed*dt;
  N.x=THREE.MathUtils.lerp(N.x,N.lane*2.2,1-Math.pow(.000001,dt));
  if(N.y>0||N.vy>0){N.y+=N.vy*dt;N.vy-=22*dt;if(N.y<0){N.y=0;N.vy=0;}}
  N.duck=Math.max(0,N.duck-dt);N.spawn-=dt;
