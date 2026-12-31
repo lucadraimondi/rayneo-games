@@ -83,8 +83,8 @@ body.sbs #rotateHint .hintPill{font-size:12px;white-space:normal;text-align:cent
 #vignette .fxEye{flex:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,4,2,.55) 100%)}
 #hurt{position:fixed;top:0;bottom:0;left:var(--eye-inset);right:var(--eye-inset);display:flex;pointer-events:none;z-index:3;opacity:0;transition:opacity .5s}
 #hurt .fxEye{flex:1;background:radial-gradient(ellipse at center,transparent 40%,rgba(160,20,10,.75) 100%)}
-#boostGlow{position:fixed;top:0;bottom:0;left:var(--eye-inset);right:var(--eye-inset);display:flex;pointer-events:none;z-index:3;opacity:0;transition:opacity .3s}
-#boostGlow .fxEye{flex:1;border:3px solid rgba(255,196,64,.85);box-sizing:border-box;box-shadow:inset 0 0 110px 34px rgba(255,176,32,.55),inset 0 0 26px 6px rgba(255,220,130,.8)}
+#boostGlow{position:fixed;top:0;bottom:0;left:var(--eye-inset);right:var(--eye-inset);display:flex;pointer-events:none;z-index:3;opacity:0;will-change:opacity}
+#boostGlow .fxEye{flex:1;border:3px solid rgba(255,196,64,.85);box-sizing:border-box;background:radial-gradient(ellipse at center,transparent 52%,rgba(255,176,32,.38) 82%,rgba(255,196,64,.72) 100%)}
 #ui{position:fixed;top:0;bottom:0;left:var(--eye-inset);right:var(--eye-inset);display:flex;z-index:5;text-align:center;color:#f5ead2;background:linear-gradient(180deg,rgba(16,8,4,.62),rgba(16,8,4,.18) 42%,rgba(16,8,4,.72));padding:20px;box-sizing:border-box}
 .menuEye{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #ui .kicker{letter-spacing:.42em;font-size:12px;color:#e8c476;text-transform:uppercase;text-indent:.42em}
@@ -150,6 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r4</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -375,11 +376,12 @@ function blob(w,l,opacity){const op=opacity||1;
 const glowMats=[],glowMatCache={}; /* shared by color|opacity; keep=true = unique (sun/beacon/exit/sparks) */
 function glowSprite(scale,color,opacity,keep){const op=opacity==null?.9:opacity,col=color||0xffd98a;let mat;
  if(keep){mat=new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:op,depthWrite:false});}
- else{const key=col+'|'+op;
-  if(!glowMatCache[key]){glowMatCache[key]=new THREE.SpriteMaterial(
-   {map:glowTex,color:col,transparent:true,opacity:op,depthWrite:false});
-   glowMats.push({m:glowMatCache[key],base:op});}
-  mat=glowMatCache[key];}
+ else{const bop=Math.round(op*20)/20,key=col+'|'+bop;
+  if(!glowMatCache[key]){if(glowMats.length>=24){mat=glowMats[0].m;}
+   else{glowMatCache[key]=new THREE.SpriteMaterial(
+    {map:glowTex,color:col,transparent:true,opacity:bop,depthWrite:false});
+    glowMats.push({m:glowMatCache[key],base:bop});mat=glowMatCache[key];}}
+  else mat=glowMatCache[key];}
  const s=new THREE.Sprite(mat);s.scale.setScalar(scale);return s;}
 
 /* ---------- sky, sun, stars ---------- */
@@ -1247,7 +1249,8 @@ function blip(f,d,g){d=d||.08;g=g||.05;try{AC=AC||new(window.AudioContext||windo
  if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();
  o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);
  v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
- o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+ o.connect(v).connect(AC.destination);o.onended=()=>{try{o.disconnect();v.disconnect();}catch(e){}};
+ o.start();o.stop(AC.currentTime+d);}catch(e){}}
 /* Coin sound — original option C, the purse jingle: two tiny coins knocking.
    Deliberately quiet, soft attack so there's no click, short decay so a
    line of coins doesn't stack up. */
@@ -1257,7 +1260,8 @@ function coinPartial(freq,t,dur,gain){const o=AC.createOscillator(),v=AC.createG
  v.gain.setValueAtTime(0,t);
  v.gain.linearRampToValueAtTime(gain,t+.005);
  v.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(v).connect(AC.destination);o.start(t);o.stop(t+dur+.02);}
+ o.connect(v).connect(AC.destination);o.onended=()=>{try{o.disconnect();v.disconnect();}catch(e){}};
+ o.start(t);o.stop(t+dur+.02);}
 function coinTick(t,gain){ /* tiny highpassed noise tap — the metal edge of a real coin */
  if(!coinNoiseBuf){const len=Math.floor(AC.sampleRate*.05);
   coinNoiseBuf=AC.createBuffer(1,len,AC.sampleRate);
@@ -1432,7 +1436,7 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;
  drag=null;});
 
 /* ---------- runner step ---------- */
-function crash(){N.over=true;N.overAt=performance.now();N.crashT=0;N.boostT=0;crashSound();
+function crash(){perfMark('CRASH');N.over=true;N.overAt=performance.now();N.crashT=0;N.boostT=0;crashSound();
  setTimeout(()=>whistle(true),280);
  $('boostGlow').style.opacity=0;
  $('hurt').style.opacity=1;best=Math.max(best,N.score);
@@ -1463,7 +1467,8 @@ function stepRunner(dt){
  if(N.boostT>0&&obs.some(o=>o.type==='setpiece'))N.boostT=Math.max(N.boostT,dt*2);
  const baseSpeed=Math.min(32,15+N.dist*.014);
  N.speed=Math.min(34,baseSpeed+(N.boostT>0?2:0));
- $('boostGlow').style.opacity=N.boostT>0?(.72+.28*Math.sin(N.run*9)).toFixed(3):0;
+ {const bg=N.boostT>0?Math.round((.72+.28*Math.sin(N.run*9))*20)/20:0;
+  if(bg!==N._bgOp){N._bgOp=bg;$('boostGlow').style.opacity=bg;}}
  N.dist+=N.speed*dt;
  N.x=lerp(N.x,N.lane*2.2,1-Math.pow(.000001,dt));
  N.grace=Math.max(0,N.grace-dt);N.coyote=Math.max(0,N.coyote-dt);
@@ -1476,7 +1481,7 @@ function stepRunner(dt){
  /* --- basement entry / inside / exit --- */
  if(!N.basement&&N.dist>=N.nextBasement&&
     !obs.some(o=>o.type==='setpiece'||o.type==='portal')){
-  obs.push(makePortal(-108,false));N.basement=1;tunnel.visible=true;}
+  obs.push(makePortal(-108,false));N.basement=1;tunnel.visible=true;perfMark('BASEMENT-PORTAL');}
  for(let i=obs.length-1;i>=0;i--){const o=obs[i];
   if(o.type==='portal'){tunnel.position.z=o.z;
    if(o.mouth)o.mouth.material.opacity=clamp((-o.z-12)/28,0,1);
@@ -1519,7 +1524,7 @@ function stepRunner(dt){
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];
   if(Math.abs(c.z)<1.05&&Math.abs(N.x-c.lane*2.2)<1.05&&Math.abs((N.y+.9)-c.y)<1.25){
    N.coins++;playCoin();burst(c.lane*2.2,c.y,0);
-   if(N.coins%50===0){N.boostT=Math.min(10,N.boostT+6);
+   if(N.coins%50===0){N.boostT=Math.min(10,N.boostT+6);perfMark('BOOST');
     showBanner(N.coins+' coins — Inspector closing in','BOOST +2');
     blip(660,.14,.026);setTimeout(()=>blip(990,.2,.026),110);}
    removeSpawned(c.mesh);coins.splice(i,1);}
@@ -1626,15 +1631,29 @@ function stepMenu(dt,t){stepWorld(dt,7);
 /* ---------- main loop ---------- */
 applyPalette(stagePalette(0));refreshHudVisibility();setHud('');fitRenderer();
 let last=performance.now(),elapsed=0,frameEma=16,frameCount=0;
+const PERF=location.search.indexOf('perf')>=0,perfLines=[];
+let perfEl=null;
+if(PERF){perfEl=document.createElement('div');
+ perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
+  'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
+  'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
+ perfEl.textContent='perf on — build Dec 31 r4';document.body.appendChild(perfEl);}
+function perfMark(name){if(!PERF)return;
+ perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
+  ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
+ if(perfLines.length>8)perfLines.shift();
+ if(perfEl)perfEl.textContent=perfLines.join('\n');}
 function frame(now){requestAnimationFrame(frame);
  const rawDt=now-last;
  const dt=Math.min(.05,rawDt/1000);last=now;elapsed+=dt;
- if(rawDt>80&&location.search.indexOf('perf')>=0)
-  console.warn('FRZ',Math.round(rawDt)+'ms','calls',renderer.info.render.calls,
-   'tris',renderer.info.render.triangles,'geo',renderer.info.memory.geometries,
-   'tex',renderer.info.memory.textures,'prog',(renderer.info.programs||[]).length,
-   'glowMats',glowMats.length,'geoCache',geoCache.size,
-   'mode',mode,'dist',Math.round(N.dist||0));
+ if(rawDt>80&&PERF){const line='FRZ '+Math.round(rawDt)+'ms calls'+renderer.info.render.calls+
+   ' tris'+renderer.info.render.triangles+' geo'+renderer.info.memory.geometries+
+   ' tex'+renderer.info.memory.textures+' prog'+((renderer.info.programs||[]).length)+
+   ' glow'+glowMats.length+' cache'+geoCache.size+' '+mode+' '+Math.round(N.dist||0)+'m'+
+   (N.boostT>0?' BOOST':'')+(N.basement?' BASEMENT':'');
+  console.warn(line);perfLines.push(line);
+  if(perfLines.length>8)perfLines.shift();
+  if(perfEl)perfEl.textContent=perfLines.join('\n');}
  if(rawDt>0&&rawDt<250){frameEma=frameEma*.96+rawDt*.04;
   if(++frameCount>=240){frameCount=0;
    if(frameEma>24&&pixelRatioCap>1){pixelRatioCap=Math.max(1,pixelRatioCap-.3);
