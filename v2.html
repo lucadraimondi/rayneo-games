@@ -1241,6 +1241,8 @@ function whistle(long){try{AC=AC||new(window.AudioContext||window.webkitAudioCon
 
 /* ---------- flow ---------- */
 const $=id=>document.getElementById(id);
+/* QA deep-links for screenshot checks: ?qa=roof|basement|morning|deep */
+const QA=new URLSearchParams(location.search).get('qa');
 function start(m){mode=m;paused=false;fitRenderer();
  $('ui').style.display='none';$('hud').style.display='flex';$('crash').style.display='none';$('pauseOv').style.display='none';
  $('hurt').style.opacity=0;$('bar').style.display='flex';
@@ -1253,7 +1255,12 @@ function start(m){mode=m;paused=false;fitRenderer();
   Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1.1,over:false,run:0,score:0,crashT:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050});
   camBlend=firstPerson?0:1;player.rotation.set(0,0,0);player.position.set(0,0,0);
   $('boostGlow').style.opacity=0;
-  setStage(0,true);whistle(false);}
+  if(QA==='roof')N.setpieceAt=8;
+  if(QA==='basement')N.nextBasement=8;
+  if(QA==='morning'||QA==='deep'){N.dist=QA==='morning'?3250:2550;
+   const sf=stageForScore(Math.floor(N.dist));setStage(sf.stage,true,sf.loop);}
+  else setStage(0,true);
+  whistle(false);}
  else{Object.assign(R,{stuck:true,score:0,lives:3,over:false});paddle.position.set(0,-2.0,2.2);
   slabs.forEach(s=>{s.hp=1;s.mesh.visible=true;});}}
 function toMenu(){mode='menu';paused=false;fitRenderer();
