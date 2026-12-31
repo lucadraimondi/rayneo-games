@@ -179,6 +179,7 @@ const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp;
 const rand=(a,b)=>a+Math.random()*(b-a),choice=a=>a[Math.floor(Math.random()*a.length)];
 let sbs=false,mode='menu',paused=false,depth=1.1,align=.11,best=0;
 let firstPerson=true,camBlend=0; /* 0 = first-person, 1 = third-person */
+let pixelRatioCap=1.8;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 renderer.setSize(innerWidth,innerHeight);
@@ -190,7 +191,9 @@ const safeProbe=document.createElement('div');
 safeProbe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;'+
  'padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
 document.body.appendChild(safeProbe);
-function fitRenderer(){renderer.setSize(innerWidth,innerHeight);
+function fitRenderer(){
+ renderer.setPixelRatio(Math.min(devicePixelRatio,pixelRatioCap,sbs?1.5:1.8));
+ renderer.setSize(innerWidth,innerHeight);
  /* Dynamic Island eats into one eye in landscape: inset BOTH eyes by the
     larger side inset so the pair stays equal, aligned and uncropped. */
  const cs=getComputedStyle(safeProbe);
@@ -1055,6 +1058,8 @@ function makeSetpiece(lane,z){
  /* two chained parked cars = 36m of roof */
  makeTrain(lane,-RAMP_LEN,g,true);
  makeTrain(lane,-RAMP_LEN-18,g,true);
+ const roofEnd=box(2.0,.09,.5,chevMat,lx,ROOF_Y+.05,-(RAMP_LEN+ROOF_LEN-.25));
+ g.add(roofEnd);
  /* diving board past the last car, cyan tip, diagonal strut */
  const boardS=RAMP_LEN+ROOF_LEN;
  const board=box(1.5,.14,BOARD_LEN+.8,deckMat,lx,ROOF_Y+.16,-(boardS+BOARD_LEN/2));
@@ -1164,7 +1169,7 @@ for(let i=0;i<16;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),
  t.visible=false;retGroup.add(t);trail.push(t);}
 
 /* ---------- state & HUD ---------- */
-const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,loop:0,score:0,crashT:0,overAt:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050};
+const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,loop:0,score:0,crashT:0,overAt:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0};
 const R={vx:.8,vy:.6,vz:-9,stuck:true,score:0,lives:3,over:false};
 const hudL=document.getElementById('hudL'),hudR=document.getElementById('hudR');
 let lastHud='';
@@ -1252,7 +1257,7 @@ function start(m){mode=m;paused=false;fitRenderer();
  refreshHudVisibility();
  if(m==='runner'){for(const o of obs)scene.remove(o.mesh);obs.length=0;
   for(const c of coins)scene.remove(c.mesh);coins.length=0;
-  Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1.1,over:false,run:0,score:0,crashT:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050});
+  Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1.1,over:false,run:0,score:0,crashT:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0});
   camBlend=firstPerson?0:1;player.rotation.set(0,0,0);player.position.set(0,0,0);
   $('boostGlow').style.opacity=0;
   if(QA==='roof')N.setpieceAt=8;
@@ -1304,7 +1309,8 @@ function move(dir){if(mode!=='runner'||N.over||paused)return;
  blip(dir==='up'?420:dir==='down'?200:300,.07,.035);
  if(dir==='left')N.lane=Math.max(-1,N.lane-1);
  if(dir==='right')N.lane=Math.min(1,N.lane+1);
- if(dir==='up'&&N.grounded){N.vy=8.6;N.grounded=false;N.platType='';N.duck=0;}
+ if(dir==='up'){if(N.grounded||N.coyote>0){N.vy=8.6;N.grounded=false;
+   N.platType='';N.coyote=0;N.duck=0;}else N.jumpBuf=.12;}
  if(dir==='down'){if(!N.grounded)N.vy=-16;N.duck=.85;}}
 addEventListener('keydown',e=>{
  if(mode==='runner'){if(e.key==='ArrowLeft'||e.key==='a')move('left');
@@ -1385,12 +1391,14 @@ function stepRunner(dt){
  /* base speed climbs with distance, capped at 32 m/s;
     every 50 coins adds a temporary +2 boost (34 max) */
  N.boostT=Math.max(0,N.boostT-dt);
+ if(N.boostT>0&&obs.some(o=>o.type==='setpiece'))N.boostT=Math.max(N.boostT,dt*2);
  const baseSpeed=Math.min(32,15+N.dist*.014);
  N.speed=Math.min(34,baseSpeed+(N.boostT>0?2:0));
  $('boostGlow').style.opacity=N.boostT>0?(.72+.28*Math.sin(N.run*9)).toFixed(3):0;
  N.dist+=N.speed*dt;
  N.x=lerp(N.x,N.lane*2.2,1-Math.pow(.000001,dt));
- N.grace=Math.max(0,N.grace-dt);
+ N.grace=Math.max(0,N.grace-dt);N.coyote=Math.max(0,N.coyote-dt);
+ N.jumpBuf=Math.max(0,N.jumpBuf-dt);
  N.duck=Math.max(0,N.duck-dt);N.spawn-=dt;
  if(N.spawn<=0){const delay=spawn();N.spawn=delay||Math.max(1.0,30/N.speed);}
  stepWorld(dt,N.speed);
@@ -1424,13 +1432,14 @@ function stepRunner(dt){
     N.y=surf;N.vy=0;N.platType=plat?plat.type:'';}
    else{ /* surface fell away: board end launches, else drop */
     if(N.platType==='board'){N.vy=11.0;blip(520,.16,.04);}
-    else{N.vy=0;N.grace=Math.max(N.grace,.45);}
+    else{N.vy=0;N.grace=Math.max(N.grace,.45);N.coyote=.10;}
     N.grounded=false;N.platType='';}
   }else{
    const prevY=N.y;N.y+=N.vy*dt;N.vy-=22*dt;
    if(N.vy<=0&&N.y<=surf+.02&&prevY>=surf-1.15){
     N.y=surf;N.vy=0;N.grounded=true;N.platType=plat?plat.type:'';
-    if(surf>0)blip(240,.07,.03);}
+    if(surf>0)blip(240,.07,.03);
+    if(N.jumpBuf>0){N.jumpBuf=0;N.vy=8.6;N.grounded=false;N.platType='';}}
    else if(N.y<0){N.y=0;N.vy=0;N.grounded=true;N.platType='';}}
   if(N.grounded&&N.platType==='')N.rampAnnounced=false;}
  for(const c of coins){c.z+=N.speed*dt;c.mesh.position.z=c.z;c.mesh.rotation.y+=dt*5.5;}
@@ -1448,8 +1457,7 @@ function stepRunner(dt){
    /* ran into the parked train / ramp side at ground level */
    const s=o.z;
    if(Math.abs(N.x-o.lane*2.2)<=1.02&&N.grace<=0&&N.y<2.7&&
-      ((s>=RAMP_LEN*.55&&s<RAMP_LEN+ROOF_LEN+BOARD_LEN&&N.y<ROOF_Y*s/RAMP_LEN-1.15&&s<RAMP_LEN)||
-       (s>=RAMP_LEN&&s<RAMP_LEN+ROOF_LEN+BOARD_LEN&&N.y<ROOF_Y-1.15))){
+      s>=RAMP_LEN&&s<RAMP_LEN+ROOF_LEN+BOARD_LEN&&N.y<ROOF_Y-1.15){
     crash();break;}
    continue;}
   const inZ=o.type==='train'?(o.z>-.4&&o.z<18):Math.abs(o.z)<.75;
@@ -1474,8 +1482,10 @@ function stepRunner(dt){
  const aspect=(sbs?innerWidth/2:innerWidth)/innerHeight;
  const tpDist=aspect<.75?7.5:aspect<1.1?7.2:6.6;
  const tpH=aspect<.75?3.45:3.1;
- const fpPos={x:N.x,y:1.74+N.y+bob-duckDrop,z:.4};
- const tpPos={x:N.x*.62,y:tpH+N.y*.72,z:tpDist};
+ N.camGroundY+=(N.groundY-N.camGroundY)*(1-Math.exp(-dt/.16));
+ const camY=N.grounded?N.camGroundY:N.y;
+ const fpPos={x:N.x,y:1.74+camY+bob-duckDrop,z:.4};
+ const tpPos={x:N.x*.62,y:tpH+camY*.72,z:tpDist};
  cam.position.set(lerp(fpPos.x,tpPos.x,cb),lerp(fpPos.y,tpPos.y,cb),lerp(fpPos.z,tpPos.z,cb));
  cam.fov=58+Math.min(9,(N.speed-15)*.32)+(N.boostT>0?3.5:0)+cb*4;cam.updateProjectionMatrix();
  cam.lookAt(
@@ -1543,10 +1553,14 @@ function stepMenu(dt,t){stepWorld(dt,7);
  glow.position.set(0,3.2,-5);}
 /* ---------- main loop ---------- */
 applyPalette(stagePalette(0));refreshHudVisibility();setHud('');fitRenderer();
-let last=performance.now(),elapsed=0,frameEma=16,frameCount=0,pixelRatioCap=1.8;
+let last=performance.now(),elapsed=0,frameEma=16,frameCount=0;
 function frame(now){requestAnimationFrame(frame);
  const rawDt=now-last;
  const dt=Math.min(.05,rawDt/1000);last=now;elapsed+=dt;
+ if(rawDt>80&&location.search.indexOf('perf')>=0)
+  console.warn('FRZ',Math.round(rawDt)+'ms','calls',renderer.info.render.calls,
+   'tris',renderer.info.render.triangles,'geo',renderer.info.memory.geometries,
+   'tex',renderer.info.memory.textures,'mode',mode,'dist',Math.round(N.dist||0));
  if(rawDt>0&&rawDt<250){frameEma=frameEma*.96+rawDt*.04;
   if(++frameCount>=240){frameCount=0;
    if(frameEma>24&&pixelRatioCap>1){pixelRatioCap=Math.max(1,pixelRatioCap-.3);
