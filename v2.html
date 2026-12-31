@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r7</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r8</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -185,6 +185,18 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.localClippingEnabled=true;
+/* box-shaped hole cut in street/track for the underground ramp:
+   clipIntersection discards only where ALL planes are negative = inside box.
+   Box parked far behind camera when inactive. */
+const holePlanes=[new THREE.Plane(new THREE.Vector3(-1,0,0),-6.4),
+ new THREE.Plane(new THREE.Vector3(1,0,0),-6.4),
+ new THREE.Plane(new THREE.Vector3(0,0,-1),1010),
+ new THREE.Plane(new THREE.Vector3(0,0,1),1000)];
+function clipHole(mat){mat.clippingPlanes=holePlanes;mat.clipIntersection=true;return mat;}
+function setHole(zNear){ /* zNear null = inactive */
+ if(zNear==null){holePlanes[2].constant=1010;holePlanes[3].constant=1000;}
+ else{holePlanes[2].constant=160;holePlanes[3].constant=-zNear;}}
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
 let eyeInset=0;
@@ -456,17 +468,18 @@ function removeSpawned(mesh){scene.remove(mesh);
 
 /* ---------- track bed ---------- */
 const world=new THREE.Group();scene.add(world);
+const trackRailMat=clipHole(M.rail.clone());
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,260),
- new THREE.MeshStandardMaterial({map:ballastTex,roughness:.97}));
+ clipHole(new THREE.MeshStandardMaterial({map:ballastTex,roughness:.97})));
 ground.rotation.x=-Math.PI/2;ground.position.z=-105;world.add(ground);
 for(const lane of[-2.2,0,2.2]){
  const bed=new THREE.Mesh(new THREE.PlaneGeometry(2.05,260),
-  new THREE.MeshStandardMaterial({map:bedTex,roughness:.97}));
+  clipHole(new THREE.MeshStandardMaterial({map:bedTex,roughness:.97})));
  bed.rotation.x=-Math.PI/2;bed.position.set(lane,.015,-105);world.add(bed);
- for(const off of[-.55,.55])world.add(box(.09,.1,260,M.rail,lane+off,.09,-105));}
+ for(const off of[-.55,.55])world.add(box(.09,.1,260,trackRailMat,lane+off,.09,-105));}
 const SLEEP_ROWS=52,sleepZ=[];
 const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.95,.09,.52),
- new THREE.MeshStandardMaterial({map:woodTex,color:0x8a6a4c,roughness:1}),SLEEP_ROWS*3);
+ clipHole(new THREE.MeshStandardMaterial({map:woodTex,color:0x8a6a4c,roughness:1})),SLEEP_ROWS*3);
 world.add(sleepers);
 for(let i=0;i<SLEEP_ROWS;i++)sleepZ.push(6-i*3.6);
 const dummy=new THREE.Object3D();
@@ -477,9 +490,10 @@ function drawSleepers(){let k=0;
  sleepers.instanceMatrix.needsUpdate=true;}
 drawSleepers();
 /* low softened brick retaining walls + stone caps */
+const trackWallMat=clipHole(M.brick.clone()),trackCapMat=clipHole(M.stone.clone());
 for(const side of[-1,1]){
- world.add(box(.7,1.05,260,M.brick,side*6.35,.52,-105));
- world.add(box(1.0,.2,260,M.stone,side*6.35,1.14,-105));}
+ world.add(box(.7,1.05,260,trackWallMat,side*6.35,.52,-105));
+ world.add(box(1.0,.2,260,trackCapMat,side*6.35,1.14,-105));}
 /* overhead catenary wires — thick enough to read at speed */
 for(const x of[-2.2,0,2.2]){
  const wire=cyl(.02,.02,260,M.steel,x,6.55,-105,6);wire.rotation.x=Math.PI/2;world.add(wire);
@@ -487,7 +501,7 @@ for(const x of[-2.2,0,2.2]){
 
 /* ---------- recyclable scenery ---------- */
 const movers=[]; /* {obj, span, onWrap} */
-function mover(obj,span,onWrap,overhead){world.add(obj);movers.push({obj:obj,span:span,onWrap:onWrap,overhead:!!overhead});return obj;}
+function mover(obj,span,onWrap,overhead,tag){world.add(obj);movers.push({obj:obj,span:span,onWrap:onWrap,overhead:!!overhead,tag:tag});return obj;}
 /* buildings with lit windows, rooftop clutter */
 for(let i=0;i<26;i++){const side=i%2?1:-1,h=rand(9,24),w=rand(7,11);
  const g=new THREE.Group();
@@ -613,7 +627,7 @@ function lampPost(){const g=new THREE.Group();
  g.add(blob(1.4,1.4,.7));return g;}
 for(let i=0;i<30;i++){const side=i%2?1:-1;
  const p=choice([barrel,crateStack,sacks,lampPost])();
- p.position.set(side*rand(4.55,5.15),0,-i*8.2-rand(0,4));mover(p,246);}
+ p.position.set(side*rand(4.55,5.15),0,-i*8.2-rand(0,4));mover(p,246,null,false,'prop');}
 for(let i=0;i<14;i++){const side=i%2?1:-1;
  const poster=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.05),choice(posterMats));
  poster.position.set(side*5.97,.58,-i*18-4);
@@ -636,9 +650,10 @@ function stepWorld(dt,speed){
  if(dirty)drawSleepers();
  for(const m of movers){m.obj.position.z+=speed*dt;
   if(m.obj.position.z>16){m.obj.position.z-=m.span;if(m.onWrap)m.onWrap(m.obj);}
+  if(m.tag==='prop')m.obj.visible=!(N.baseY<-.5);
   if(m.overhead){const z=m.obj.position.z;
    const over=obs.some(o=>o.type==='setpiece'&&z<=o.z+2&&z>=o.z-SET_LEN-20);
-   if(over)m.obj.visible=false;else if(z<-70)m.obj.visible=true;}}
+   if(over||N.baseY<-.5)m.obj.visible=false;else if(z<-70)m.obj.visible=true;}}
  const dp=dustGeo.attributes.position.array;
  for(let i=0;i<DUST;i++){dp[i*3+2]+=speed*dt*1.02;dp[i*3+1]+=Math.sin(dp[i*3+2]*.4+i)*dt*.25;
   if(dp[i*3+2]>7){dp[i*3+2]=-95;dp[i*3]=rand(-9,9);dp[i*3+1]=rand(.2,6.5);}}
@@ -665,14 +680,25 @@ const concreteTex=tex((g,w,h)=>{g.fillStyle='#3a4048';g.fillRect(0,0,w,h);
  gr.addColorStop(1,'rgba(8,10,12,.62)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
 concreteTex.repeat.set(26,1);
 const concreteMat=new THREE.MeshStandardMaterial({map:concreteTex,roughness:.94});
-const tunnel=new THREE.Group();tunnel.visible=false;world.add(tunnel);
+const tunnel=new THREE.Group();tunnel.visible=false;scene.add(tunnel);
+const tunnelParts={walls:[],curbs:[],strips:[],ribs:[],posters:[]};
 {for(const side of[-1,1]){
   const wall=box(.45,5.4,260,concreteMat,side*5.55,2.7,-130);tunnel.add(wall);
-  const curb=box(.7,.5,260,M.stone,side*5.15,.25,-130);tunnel.add(curb);}
+  tunnelParts.walls.push(wall);
+  const curb=box(.7,.5,260,M.stone,side*5.15,.25,-130);tunnel.add(curb);
+  tunnelParts.curbs.push(curb);}
  const ceil=box(11.6,.45,260,new THREE.MeshStandardMaterial({color:0x272c33,roughness:.95}),0,5.15,-130);
- tunnel.add(ceil);
+ tunnel.add(ceil);tunnelParts.ceil=ceil;
  const stripMat=new THREE.MeshStandardMaterial({color:0xe8fbff,emissive:0xbfe8f2,emissiveIntensity:1.6});
- for(const x of[-1.9,1.9])tunnel.add(box(.34,.07,260,stripMat,x,4.9,-130));
+ for(const x of[-1.9,1.9]){const st=box(.34,.07,260,stripMat,x,4.9,-130);
+  tunnel.add(st);tunnelParts.strips.push(st);}
+ /* tunnel's own track (street track is clipped away in the hole) */
+ const tbed=new THREE.Mesh(new THREE.PlaneGeometry(8.6,260),
+  new THREE.MeshStandardMaterial({map:bedTex,roughness:.97}));
+ tbed.rotation.x=-Math.PI/2;tbed.position.set(0,.02,-130);tunnel.add(tbed);
+ tunnelParts.bed=tbed;
+ for(const lane of[-2.2,0,2.2])for(const off of[-.55,.55])
+  tunnel.add(box(.09,.1,260,M.rail,lane+off,.09,-130));
  const wet=new THREE.Mesh(new THREE.PlaneGeometry(10.4,260),
   new THREE.MeshStandardMaterial({color:0x1c2c3c,roughness:.18,metalness:.55,
    transparent:true,opacity:.42}));
@@ -684,14 +710,24 @@ const tunnel=new THREE.Group();tunnel.visible=false;world.add(tunnel);
    sc.scale.set(.8,.65,.8);sc.position.set(side*4.8,3.6,0);g.add(sc);}
   g.add(box(10.8,.55,.55,M.darkSteel,0,4.85,0));
   g.add(box(3.6,.09,.3,stripMat,0,4.55,0));
-  g.position.z=-i*12;tunnel.add(g);
+  g.position.z=-i*12;tunnel.add(g);tunnelParts.ribs.push(g);
   movers.push({obj:g,span:144});}
  /* wall posters inside */
  for(let i=0;i<8;i++){const side=i%2?1:-1;
   const p=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.15),choice(posterMats));
   p.position.set(side*5.3,2.5,-i*18-6);p.rotation.y=side>0?-Math.PI/2:Math.PI/2;
-  tunnel.add(p);movers.push({obj:p,span:144,
+  tunnel.add(p);tunnelParts.posters.push(p);movers.push({obj:p,span:144,
    onWrap:function(o){o.material=choice(posterMats);}});}}
+/* small tunnel (walls +-3.9, ceiling 3.9) opens into big (+-5.55, 5.15) */
+function setTunnelMorph(f){
+ const wx=lerp(3.9,5.55,f),cy=lerp(3.9,5.15,f);
+ tunnelParts.walls.forEach((w,i)=>{w.position.x=(i?-1:1)*(wx+.225);w.position.y=cy/2;w.scale.y=cy/5.4;});
+ tunnelParts.curbs.forEach((c,i)=>{c.position.x=(i?-1:1)*(wx-.4);});
+ tunnelParts.ceil.position.y=cy+.225;tunnelParts.ceil.scale.x=lerp(8.4,11.6,f)/11.6;
+ tunnelParts.strips.forEach((st,i)=>{st.position.x=(i?-1:1)*lerp(1.2,1.9,f);st.position.y=cy-.22;});
+ tunnelParts.ribs.forEach(r=>{r.scale.x=lerp(.72,1,f);r.scale.y=cy/5.15;});
+ tunnelParts.posters.forEach((p,i)=>{p.position.x=(i%2?1:-1)*(wx-.25);});
+ tunnelParts.bed.scale.x=lerp(7.8,8.6,f)/8.6;}
 const BASEMENT_PALETTE={fog:0x14181f,top:0x0a0d12,mid:0x161c24,bot:0x080a0d,
  sun:0xffb37a,sunI:.72,hemiI:.6,stars:0,lantern:1.55,exposure:1.04,obs:[.8,.2]};
 function paletteObj(p){return{fog:new THREE.Color(p.fog),top:new THREE.Color(p.top),
@@ -700,27 +736,67 @@ function paletteObj(p){return{fog:new THREE.Color(p.fog),top:new THREE.Color(p.t
  glow:p.glow!=null?p.glow:Math.min(1,p.lantern),facade:p.facade||1,obs:p.obs||[0,0],
  hemiSky:new THREE.Color(p.hemiSky||0xffe2b8),hemiGround:new THREE.Color(p.hemiGround||0x4a2e1a)};}
 function setPalette(p,dur){paletteFrom=snapshotPalette();paletteTo=paletteObj(p);paletteT=0;paletteDur=dur||2.4;}
-const portalMouthMat=new THREE.MeshBasicMaterial({color:0x3a2a1c,transparent:true});
-const portalExitMat=new THREE.MeshBasicMaterial({color:0xfff3d0});
-function makePortal(z,exit){
+/* ---------- underground sequence (King Dec31: actual ramp down,
+   small tunnel opens into big tunnel, end two trains force other
+   track, ramp up). s = metres since trigger; ramp start s=36.
+   36-66 ramp down to -2.8 | 66-102 small tunnel | 102-120 flare |
+   120-320 big tunnel | sign 260, coins 276+ | trains front 356 |
+   374-404 ramp up | exit frame 404. Telegraph 96/80m before trains. */
+const BASE_D=2.8;
+function baseYAt(s){
+ if(s<36)return 0;
+ if(s<66)return -BASE_D*smooth01((s-36)/30);
+ if(s<374)return -BASE_D;
+ if(s<404)return -BASE_D*(1-smooth01((s-374)/30));
+ return 0;}
+function makeFrame(z,y,w,h,sign){
  const g=new THREE.Group();
- for(const side of[-1,1])g.add(box(.8,5.6,.8,M.brick,side*5.3,2.8,0));
- g.add(box(11.4,1.0,.8,M.brick,0,5.55,0));
- g.add(box(11.4,.35,.9,M.stone,0,6.2,0));
- const mouth=new THREE.Mesh(cachedGeo('portalMouth',()=>new THREE.PlaneGeometry(10.2,5.1)),
-  exit?portalExitMat:portalMouthMat);
- if(!exit)mouth.material.opacity=1;
- mouth.position.set(0,2.55,-.45);g.add(mouth);
- if(exit){const gl=glowSprite(13,0xffe9b8,.85,true);gl.position.set(0,2.8,-.2);g.add(gl);}
- const sign=new THREE.Mesh(cachedGeo('b4.6|0.85|0.14',()=>new THREE.BoxGeometry(4.6,.85,.14)),
+ for(const side of[-1,1])g.add(box(.8,h,.8,M.brick,side*(w/2),h/2,0));
+ g.add(box(w+.8,.9,.8,M.brick,0,h+.2,0));
+ g.add(box(w+1.1,.32,.9,M.stone,0,h+.8,0));
+ const board=new THREE.Mesh(new THREE.BoxGeometry(4.6,.85,.14),
   [M.woodDark,M.woodDark,M.woodDark,M.woodDark,
-   exit?posterMats[0]:signMat('BASEMENT','#14181f','#ffd98a'),M.woodDark]);
- sign.position.set(0,4.55,.5);g.add(sign);
+   signMat(sign,'#14181f','#ffd98a'),M.woodDark]);
+ board.position.set(0,h-.75,.5);g.add(board);
  for(const side of[-1,1]){const l=new THREE.Mesh(stallGeo.lantern,lanternMats[1]);
-  l.position.set(side*4.6,4.3,.55);g.add(l);
+  l.position.set(side*(w/2-.7),h-1.1,.55);g.add(l);
   const gl=glowSprite(2.0,0xff9a5a,.55);gl.position.copy(l.position);g.add(gl);}
- g.position.set(0,0,z);scene.add(g);
- return{mesh:g,mouth:mouth,lane:0,z:z,type:exit?'exitportal':'portal',len:0,tspeed:0};}
+ g.position.set(0,y,z);scene.add(g);
+ return{mesh:g,lane:0,z:z,type:'frame',len:0,tspeed:0};}
+function makeRampMesh(z,down,forcedLane){
+ const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
+ for(let i=0;i<10;i++){const s0=i*3,s1=s0+3;
+  const y0=down?-BASE_D*smooth01(s0/30):-BASE_D*(1-smooth01(s0/30));
+  const y1=down?-BASE_D*smooth01(s1/30):-BASE_D*(1-smooth01(s1/30));
+  const segLen=Math.hypot(3,y1-y0)+.15,ang=Math.atan2(y1-y0,3);
+  const slab=box(8.6,.3,segLen,deckMat,0,(y0+y1)/2-.15,-(s0+s1)/2);
+  slab.rotation.x=ang;g.add(slab);
+  for(const side of[-1,1]){const top=.45,bot=Math.min(y0,y1)-.3;
+   g.add(box(.45,top-bot,3.1,concreteMat,side*4.5,(top+bot)/2,-(s0+s1)/2));}
+  if(!down&&i%2===0){const w=new THREE.Mesh(
+    cachedGeo('warnStrip',()=>new THREE.PlaneGeometry(1.9,1.15)),chevMat);
+   w.rotation.x=-Math.PI/2+ang;w.rotation.z=Math.PI;
+   w.position.set(forcedLane*2.2,(y0+y1)/2+.04,-(s0+s1)/2);g.add(w);}}
+ return{mesh:g,lane:0,z:z,type:'rampmesh',len:30,tspeed:0};}
+function startBasement(){
+ N.basement=1;N.baseS0=N.dist;N.forcedLane=choice([-1,0,1]);
+ N.paletteDone=false;N.exitPaletteDone=false;N.entered=false;
+ tunnel.visible=true;setTunnelMorph(0);perfMark('BASEMENT');
+ obs.push(makeRampMesh(-36,true,0));
+ obs.push(makeFrame(-66,-BASE_D,8.6,4.4,'BASEMENT'));
+ obs.push(makeFrame(-120,-BASE_D,11.6,5.6,'MAIN TUNNEL'));
+ const useSign=N.forcedLane<0?'USE LEFT':N.forcedLane>0?'USE RIGHT':'USE MIDDLE';
+ obs.push(makeFrame(-260,-BASE_D,11.6,5.6,useSign));
+ for(let d=276;d<=348;d+=8)addCoin(N.forcedLane,-d,-BASE_D+.85);
+ for(const lane of[-1,0,1])if(lane!==N.forcedLane){
+  const t=makeTrain(lane,-356,null,true);t.mesh.position.y=-BASE_D;obs.push(t);}
+ obs.push(makeRampMesh(-374,false,N.forcedLane));
+ obs.push(makeFrame(-404,0,11.6,5.6,'DAYLIGHT'));
+ for(let d=380;d<=400;d+=5)
+  addCoin(N.forcedLane,-d,-BASE_D*(1-smooth01((d-374)/30))+.85);
+ for(const lane of[-1,0,1])for(const d of[44,56])
+  addCoin(lane,-d,-BASE_D*smooth01((d-36)/30)+.85);
+ showBanner('Ramp down ahead','BASEMENT');}
 
 /* ---------- stages ---------- */
 const STAGES=[
@@ -1186,8 +1262,20 @@ function platformAt(){
   return{h:BRIDGE_Y*(1-smooth01((s-gapEnd-BRIDGE_LEN)/DOWN_LEN)),type:'downramp'};}
  return null;}
 
-function spawn(){const z=-108,lanes=[-1,0,1].sort(()=>Math.random()-.5),p=Math.random();
- if(N.dist>=N.setpieceAt&&!N.basement){obs.push(makeSetpiece(lanes[0],z));
+function spawn(){
+ const ob0=obs.length,cb0=coins.length;
+ const delay=spawnInner();
+ for(let i=ob0;i<obs.length;i++)if(obs[i].type!=='setpiece')obs[i].mesh.position.y=N.baseY;
+ for(let i=cb0;i<coins.length;i++){coins[i].y+=N.baseY;coins[i].mesh.position.y=coins[i].y;}
+ return delay;}
+function spawnInner(){
+ /* underground: spawns only inside big tunnel, clearing before telegraph;
+    approach: clear track before ramp; set-piece must not overlap basement */
+ if(N.basement){const s=N.dist-N.baseS0;
+  if(s<125||s>185)return .4;}
+ else if(N.dist>N.nextBasement-190)return .4;
+ const z=N.basement?-64:-108,lanes=[-1,0,1].sort(()=>Math.random()-.5),p=Math.random();
+ if(N.dist>=N.setpieceAt&&!N.basement&&N.dist+SET_LEN<N.nextBasement-190){obs.push(makeSetpiece(lanes[0],z));
   N.setpieceAt=N.dist+rand(650,950);
   /* hold normal spawns until the tail + 30m buffer clears spawn depth */
   return (SET_LEN+Math.max(30,1.8*N.speed))/Math.max(12,N.speed);}
@@ -1247,7 +1335,7 @@ for(let i=0;i<16;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),
  t.visible=false;retGroup.add(t);trail.push(t);}
 
 /* ---------- state & HUD ---------- */
-const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,loop:0,score:0,crashT:0,overAt:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0};
+const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,loop:0,score:0,crashT:0,overAt:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,baseY:0,baseS0:0,forcedLane:0,launchT:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0};
 const R={vx:.8,vy:.6,vz:-9,stuck:true,score:0,lives:3,over:false};
 const hudL=document.getElementById('hudL'),hudR=document.getElementById('hudR');
 let lastHud='';
@@ -1336,17 +1424,17 @@ function start(m){mode=m;paused=false;fitRenderer();
  $('ui').style.display='none';$('hud').style.display='flex';$('crash').style.display='none';$('pauseOv').style.display='none';
  $('hurt').style.opacity=0;$('bar').style.display='flex';
  $('progress').style.display=m==='runner'?'flex':'none';
- retGroup.visible=m==='return';world.visible=m!=='return';tunnel.visible=false;
+ retGroup.visible=m==='return';world.visible=m!=='return';tunnel.visible=false;setHole(null);
  fpArms.visible=m==='runner'&&firstPerson;player.visible=m==='runner'&&!firstPerson;
  refreshHudVisibility();
  if(m==='runner'){for(const o of obs)removeSpawned(o.mesh);obs.length=0;
   for(const c of coins)removeSpawned(c.mesh);coins.length=0;
   for(const sp of sparks){sp.life=0;sp.s.visible=false;} N.rampAnnounced=false;
-  Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1.1,over:false,run:0,score:0,crashT:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,basementUntil:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0});
+  Object.assign(N,{lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1.1,over:false,run:0,score:0,crashT:0,boostT:0,grounded:true,platType:'',grace:0,groundY:0,setpieceAt:420,basement:0,baseY:0,baseS0:0,forcedLane:0,launchT:0,nextBasement:1050,coyote:0,jumpBuf:0,camGroundY:0});
   camBlend=firstPerson?0:1;player.rotation.set(0,0,0);player.position.set(0,0,0);
   $('boostGlow').style.opacity=0;
   if(QA==='roof')N.setpieceAt=8;
-  if(QA==='basement')N.nextBasement=8;
+  if(QA==='basement')N.nextBasement=44;
   if(QA==='sbs'){sbs=true;refreshHudVisibility();fitRenderer();N.setpieceAt=8;}
   if(QA==='morning'||QA==='deep'||QA==='day2'){
    N.dist=QA==='morning'?3250:QA==='deep'?2550:4050;
@@ -1359,7 +1447,7 @@ function start(m){mode=m;paused=false;fitRenderer();
 function toMenu(){mode='menu';paused=false;fitRenderer();
  $('ui').style.display='flex';$('hud').style.display='none';$('bar').style.display='none';$('boostGlow').style.opacity=0;
  $('progress').style.display='none';$('crash').style.display='none';$('pauseOv').style.display='none';
- $('hurt').style.opacity=0;retGroup.visible=false;world.visible=true;tunnel.visible=false;fpArms.visible=false;player.visible=false;
+ $('hurt').style.opacity=0;retGroup.visible=false;world.visible=true;tunnel.visible=false;setHole(null);N.baseY=0;N.basement=0;fpArms.visible=false;player.visible=false;
  setHud('');}
 /* right-eye copy of the whole menu for SBS; ids stripped, data-act wiring
    below covers both copies identically */
@@ -1462,11 +1550,11 @@ function stepRunner(dt){
   stepWorld(dt,sp);
   for(const o of obs){o.z+=(sp+(o.type==='train'?o.tspeed*.4:0))*dt;
    o.mesh.position.z=o.z-(o.type==='train'?9:0);}
-  cam.position.y=lerp(cam.position.y,firstPerson?1.25:2.6,dt*3);
+  cam.position.y=lerp(cam.position.y,N.baseY+(firstPerson?1.25:2.6),dt*3);
   fpArms.position.y=lerp(fpArms.position.y,-.35,dt*3);
   if(!firstPerson){player.visible=true;fpArms.visible=false;
    const fall=Math.min(1,N.crashT*2.2);
-   player.position.set(N.x,Math.max(0,N.y)*(1-fall),0);
+   player.position.set(N.x,N.baseY+Math.max(0,N.y-N.baseY)*(1-fall),0);
    player.rotation.x=-fall*1.35;player.rotation.z=clamp((N.lane*2.2-N.x)*-.16,-.3,.3);
    posePlayer(N.run*11,0,0,player.rotation.z);
    cam.position.x=lerp(cam.position.x,N.x*.6,dt*4);
@@ -1493,32 +1581,33 @@ function stepRunner(dt){
  stepWorld(dt,N.speed);
  for(const o of obs){o.z+=(N.speed+(o.type==='train'?o.tspeed:0))*dt;
   o.mesh.position.z=o.z-(o.type==='train'?9:0);}
- /* --- basement entry / inside / exit --- */
- if(!N.basement&&N.dist>=N.nextBasement&&
-    !obs.some(o=>o.type==='setpiece'||o.type==='portal')){
-  obs.push(makePortal(-108,false));N.basement=1;tunnel.visible=true;perfMark('BASEMENT-PORTAL');}
- for(let i=obs.length-1;i>=0;i--){const o=obs[i];
-  if(o.type==='portal'){tunnel.position.z=o.z;
-   if(o.mouth)o.mouth.material.opacity=clamp((-o.z-12)/28,0,1);
-   if(!o.paletteStarted&&o.z>=-45){o.paletteStarted=true;
-    setPalette(BASEMENT_PALETTE,55/Math.max(N.speed,15));}
-   if(o.z>=0){removeSpawned(o.mesh);obs.splice(i,1);
-    N.basement=2;N.basementUntil=N.dist+380;tunnel.position.z=25;
-    showBanner('Service tunnel','BASEMENT');
-    whistle(false);}}
-  else if(o.type==='exitportal'&&o.z>=0){removeSpawned(o.mesh);obs.splice(i,1);
-   N.basement=0;N.nextBasement=N.dist+1500;tunnel.visible=false;
-   setPalette(STAGES[N.stage]);exitFlash=.8;showBanner('Stage '+(N.stage+1),STAGES[N.stage].name);}}
- if(N.basement===2&&N.dist>=N.basementUntil){
-  N.basement=3;obs.push(makePortal(-108,true));
-  N.spawn=Math.max(N.spawn,(108+42)/Math.max(12,N.speed));}
+ /* --- underground sequence --- */
+ if(!N.basement&&N.dist>=N.nextBasement-36){
+  if(obs.some(o=>o.type==='setpiece'))N.nextBasement=N.dist+36+240;
+  else startBasement();}
+ if(N.basement){const s=N.dist-N.baseS0;
+  N.baseY=baseYAt(s);
+  tunnel.position.y=-BASE_D;
+  tunnel.position.z=clamp(s-66,-66,18);
+  setTunnelMorph(smooth01((s-102)/18));
+  setHole(s<36?-(36-s)-2:14);
+  if(!N.paletteDone&&s>=30){N.paletteDone=true;
+   setPalette(BASEMENT_PALETTE,36/Math.max(N.speed,15));}
+  if(s>=66&&!N.entered){N.entered=true;whistle(false);}
+  if(s>=382&&tunnel.visible)tunnel.visible=false; /* open cut on ramp up */
+  if(!N.exitPaletteDone&&s>=368){N.exitPaletteDone=true;
+   setPalette(STAGES[N.stage],36/Math.max(N.speed,15));}
+  if(s>=404){N.basement=0;N.baseY=0;N.entered=false;
+   N.nextBasement=N.dist+1500;N.setpieceAt=Math.max(N.setpieceAt,N.dist+420);
+   tunnel.visible=false;setHole(null);exitFlash=.8;
+   showBanner('Stage '+(N.stage+1),STAGES[N.stage].name);}}
  /* --- platform physics: ramp / roof / board / bridge / ground --- */
  {const plat=platformAt();
-  const surf=(plat&&N.y>=plat.h-1.15)?plat.h:0;
+  const surf=(plat&&N.y>=plat.h-1.15)?plat.h:N.baseY;
   N.groundY=surf;
   if(N.grounded){
    if(plat&&plat.type==='board'&&surf>0){N.y=surf;N.platType='board';}
-   else if(surf>=N.y-.6){ /* follow surface up/down gently */
+   else if(surf>=N.y-.6||(!plat&&N.basement)){ /* follow surface; underground ramp is continuous */
     if(plat&&plat.type==='ramp'&&N.platType!=='ramp'&&!N.rampAnnounced){
      showBanner('Ramp up','ROOF RUN');N.rampAnnounced=true;}
     N.y=surf;N.vy=0;N.platType=plat?plat.type:'';}
@@ -1534,9 +1623,9 @@ function stepRunner(dt){
    const prevY=N.y;N.y+=N.vy*dt;N.vy-=22*dt;
    if(N.vy<=0&&N.y<=surf+.02&&prevY>=surf-1.15){
     N.y=surf;N.vy=0;N.grounded=true;N.platType=plat?plat.type:'';
-    if(surf>0)blip(240,.07,.03);
+    if(surf>N.baseY)blip(240,.07,.03);
     if(N.jumpBuf>0){N.jumpBuf=0;N.vy=8.6;N.grounded=false;N.platType='';}}
-   else if(N.y<0){N.y=0;N.vy=0;N.grounded=true;N.platType='';}}
+   else if(N.y<N.baseY){N.y=N.baseY;N.vy=0;N.grounded=true;N.platType='';}}
   if(N.grounded&&N.platType==='')N.rampAnnounced=false;}
  for(const c of coins){c.z+=N.speed*dt;c.mesh.position.z=c.z;c.mesh.rotation.y+=dt*5.5;}
  for(let i=obs.length-1;i>=0;i--)if(obs[i].z-(obs[i].len||0)>16){removeSpawned(obs[i].mesh);obs.splice(i,1);}
@@ -1549,6 +1638,7 @@ function stepRunner(dt){
    removeSpawned(c.mesh);coins.splice(i,1);}
   else if(c.z>8){removeSpawned(c.mesh);coins.splice(i,1);}}
  for(const o of obs){
+  if(o.type==='frame'||o.type==='rampmesh')continue;
   if(o.type==='setpiece'){
    /* ran into the parked train / ramp side at ground level */
    const s=o.z;
@@ -1558,8 +1648,9 @@ function stepRunner(dt){
    continue;}
   const inZ=o.type==='train'?(o.z>-.4&&o.z<18):Math.abs(o.z)<(o.type==='barrier'?.55:.75);
   if(!inZ||Math.abs(N.x-o.lane*2.2)>1.02)continue;
-  const hit=o.type==='barrier'?N.y<.62:o.type==='sign'?(N.duck<=0&&N.y<1.55)
-   :(N.y<2.7&&N.grace<=0);
+  const hr=N.y-N.baseY;
+  const hit=o.type==='barrier'?hr<.62:o.type==='sign'?(N.duck<=0&&hr<1.55)
+   :(hr<2.7&&N.grace<=0);
   if(hit){crash();break;}}
  N.score=Math.floor(N.dist)+N.coins*10;
  const sf=stageForScore(N.score);
@@ -1585,7 +1676,10 @@ function stepRunner(dt){
  cam.position.set(lerp(fpPos.x,tpPos.x,cb),lerp(fpPos.y,tpPos.y,cb),lerp(fpPos.z,tpPos.z,cb));
  {const cp=platformAt(); /* never clip through bridge/board/roof deck from below */
   if(cp&&(cp.type==='bridge'||cp.type==='board'||cp.type==='roof')&&N.y<cp.h-1.15)
-   cam.position.y=Math.min(cam.position.y,cp.h-.66);}
+   cam.position.y=Math.min(cam.position.y,cp.h-.66);
+  if(N.basement){const s=N.dist-N.baseS0;
+   if(s>60&&s<404)cam.position.y=Math.min(cam.position.y,
+    N.baseY+lerp(3.55,4.55,smooth01((s-102)/18)));}}
  N.launchT=Math.max(0,(N.launchT||0)-dt*.75);
  cam.fov=58+Math.min(9,(N.speed-15)*.32)+(N.boostT>0?3.5:0)+cb*4+(sbs?0:8*N.launchT);cam.updateProjectionMatrix();
  cam.lookAt(
@@ -1610,7 +1704,7 @@ function stepRunner(dt){
  fpArms.children[0].position.set(-armX,-.56+Math.abs(sw)*.14,-.76+sw*.38);
  fpArms.children[1].position.set(armX,-.56+Math.abs(sw)*.14,-.76-sw*.38);
  fpArms.position.y-=duckDrop*.25;
- glow.position.set(N.x,3.2,-5);
+ glow.position.set(N.x,N.baseY+3.2,-5);
  /* SBS pill is narrowed to fit the far plane, so the stage name (already
     announced by the banner) drops out and points/coins stay one line;
     same in narrow portrait, where the full pill would run under the
@@ -1660,7 +1754,7 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r7';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r8';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
  perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
