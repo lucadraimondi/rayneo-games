@@ -2,24 +2,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="x5-orientation" content="landscape"><meta name="x5-fullscreen" content="true"><title>Market Express — Runner Preview</title>
 <style>
-:root{--eye-inset:0px}
+:root{--eye-inset:0px;--far-shift:11vw}
 .eye2{display:none!important}
 body.sbs .eye2{display:flex!important}
-body.sbs #ui h1{font-size:clamp(28px,6.2vw,52px)}
-body.sbs #ui p{font-size:13px}
-body.sbs .btn{padding:10px 34px;font-size:20px}
-body.sbs .btn.small{padding:7px 14px;font-size:13px}
+/* Far-plane UI: the stereo world is rendered with an outward view offset
+   (align in the render loop), so distant track/lampposts sit shifted
+   outward from each eye's centre by --far-shift. Text left at eye centre
+   has crossed disparity against that and reads far too close, forcing an
+   eye refocus. Shifting every UI element outward by the same amount puts
+   menu, points, buttons, banner and crash/pause panels at the same depth
+   as the far focal point the player is already looking at. Content is
+   also narrowed to ~56% of an eye so nothing clips at the outer edge
+   once shifted. */
+body.sbs #ui .menuEye{transform:translateX(calc(-1*var(--far-shift)));gap:7px}
+body.sbs #ui .menuEye.eye2{transform:translateX(var(--far-shift))}
+body.sbs #hud .eye .pill{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs #hud .eye.eye2 .pill{transform:translateX(var(--far-shift))}
+body.sbs #progress .eye .track{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs #progress .eye.eye2 .track{transform:translateX(var(--far-shift))}
+body.sbs #banner .half{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs #banner .half.eye2{transform:translateX(var(--far-shift))}
+body.sbs .overlay .half .panel{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs .overlay .half.eye2 .panel{transform:translateX(var(--far-shift))}
+body.sbs #bar .barEye{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs #bar .barEye.eye2{transform:translateX(var(--far-shift))}
+body.sbs #rotateHint .hintPill{transform:translateX(calc(-1*var(--far-shift)))}
+body.sbs #rotateHint .eye2 .hintPill{transform:translateX(var(--far-shift))}
+body.sbs #ui .kicker{font-size:9.5px;letter-spacing:.3em;text-indent:.3em;max-width:56%}
+body.sbs #ui h1{font-size:clamp(26px,5vw,36px);max-width:56%}
+body.sbs #ui h1 em{display:block}
+body.sbs #ui p{display:none}
+body.sbs .btn{padding:9px 34px;font-size:17px;max-width:56%;white-space:normal}
+body.sbs .btn.small{padding:7px 14px;font-size:12px;line-height:1.25;width:100%;max-width:100%;box-sizing:border-box}
+body.sbs #ui .row{flex-direction:column;align-items:center;gap:6px;width:56%}
 body.sbs .chips,body.sbs #ui .note{display:none}
-body.sbs #hud .pill{font-size:clamp(12px,2.6vw,17px);padding:6px 14px}
-body.sbs #bar button{padding:7px 18px;font-size:14px}
-body.sbs #banner .big{font-size:clamp(26px,5vw,44px)}
+body.sbs #hud .pill{font-size:14px;padding:6px 14px;max-width:56%;white-space:normal;text-align:center;box-sizing:border-box}
+body.sbs #progress{top:calc(48px + env(safe-area-inset-top,0px))}
+body.sbs #progress .track{width:50%}
+body.sbs #bar button{padding:7px 10px;font-size:12px;white-space:nowrap}
+body.sbs #banner .big{font-size:clamp(22px,4.2vw,34px);max-width:56%}
+body.sbs #banner .sub{font-size:11px;letter-spacing:.22em;max-width:56%}
+body.sbs .overlay .panel{padding:18px 20px;margin:0;max-width:56%;box-sizing:border-box}
+body.sbs .overlay h2{font-size:27px}
+body.sbs .overlay p{font-size:13.5px;line-height:1.4}
+body.sbs .overlay .btn{font-size:16px;padding:10px 20px;max-width:100%}
 #banner .half{flex:1;flex-direction:column;align-items:center}
-/* crash panel sits farther back: small uncrossed disparity + slight shrink */
-body.sbs #crash .half:first-child .panel{transform:translateX(-7px) scale(.94)}
-body.sbs #crash .half.eye2 .panel{transform:translateX(7px) scale(.94)}
 html,body{margin:0;height:100%;overflow:hidden;background:#160d08;touch-action:none;font-family:Georgia,'Times New Roman',serif;-webkit-user-select:none;user-select:none}
 canvas{display:block;position:fixed;inset:0}
-#rotateHint{position:fixed;top:calc(104px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:7;display:none;background:rgba(16,9,5,.82);border:1px solid #e8c476;border-radius:999px;padding:9px 20px;color:#f5ead2;font-size:15px;white-space:nowrap;pointer-events:none;text-shadow:0 2px 8px #000}
+#rotateHint{position:fixed;top:calc(104px + env(safe-area-inset-top,0px));left:var(--eye-inset);right:var(--eye-inset);z-index:7;display:none;pointer-events:none}
+#rotateHint .hintEye{flex:1;display:flex;justify-content:center;min-width:0}
+#rotateHint .hintPill{background:rgba(16,9,5,.82);border:1px solid #e8c476;border-radius:999px;padding:9px 20px;color:#f5ead2;font-size:15px;white-space:nowrap;text-shadow:0 2px 8px #000}
+body.sbs #rotateHint .hintPill{font-size:12px;white-space:normal;text-align:center;max-width:56%;box-sizing:border-box}
 @media (orientation:landscape) and (max-height:500px){#ui{padding:8px}.menuEye{gap:6px}#ui h1{font-size:clamp(28px,9vh,44px)}#ui p{font-size:13px}.btn{padding:9px 38px;font-size:20px}.btn.small{padding:7px 16px;font-size:13.5px}.chips{display:none}#ui .note{display:none}}
 #vignette{position:fixed;top:0;bottom:0;left:var(--eye-inset);right:var(--eye-inset);display:flex;pointer-events:none;z-index:3}
 #vignette .fxEye{flex:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,4,2,.55) 100%)}
@@ -73,7 +106,7 @@ canvas{display:block;position:fixed;inset:0}
 #bar .barEye{flex:1;display:flex;justify-content:center;gap:10px}
 #bar button{background:rgba(20,13,8,.72);color:#f5ead2;border:1px solid #c49a52;border-radius:999px;padding:9px 26px;font:16px Georgia,serif;cursor:pointer}
 </style></head><body>
-<div id="rotateHint">&#8635; Rotate phone sideways for landscape</div><div id="vignette"><div class="fxEye"></div><div class="fxEye eye2"></div></div><div id="hurt"><div class="fxEye"></div><div class="fxEye eye2"></div></div><div id="boostGlow"><div class="fxEye"></div><div class="fxEye eye2"></div></div>
+<div id="rotateHint"><div class="hintEye"><span class="hintPill">&#8635; Rotate phone sideways for landscape</span></div><div class="hintEye eye2"><span class="hintPill">&#8635; Rotate phone sideways for landscape</span></div></div><div id="vignette"><div class="fxEye"></div><div class="fxEye eye2"></div></div><div id="hurt"><div class="fxEye"></div><div class="fxEye eye2"></div></div><div id="boostGlow"><div class="fxEye"></div><div class="fxEye eye2"></div></div>
 <div id="hud"><div class="eye"><div class="pill" id="hudL"></div></div><div class="eye eye2"><div class="pill" id="hudR"></div></div></div>
 <div id="progress"><div class="eye"><div class="track"><div class="fill" id="progressFill"></div></div></div><div class="eye eye2"><div class="track"><div class="fill" id="progressFill2"></div></div></div></div>
 <div id="banner"><div class="half"><div class="sub" id="bannerSub"></div><div class="big" id="bannerBig"></div></div><div class="half eye2"><div class="sub" id="bannerSub2"></div><div class="big" id="bannerBig2"></div></div></div>
@@ -123,8 +156,13 @@ function fitRenderer(){renderer.setSize(innerWidth,innerHeight);
  const cs=getComputedStyle(safeProbe);
  eyeInset=Math.max(parseFloat(cs.paddingLeft)||0,parseFloat(cs.paddingRight)||0);
  document.documentElement.style.setProperty('--eye-inset',eyeInset+'px');
+ /* UI far-plane shift: matches the render loop's outward view offset
+    (2*align*eyeW from each eye's centre), so text fuses at the same
+    depth as the distant track instead of floating close. */
+ document.documentElement.style.setProperty('--far-shift',
+  (align*(innerWidth-2*eyeInset))+'px');
  const hint=document.getElementById('rotateHint');
- if(hint)hint.style.display=(innerHeight>innerWidth&&(mode!=='menu'||sbs))?'block':'none';}
+ if(hint)hint.style.display=(innerHeight>innerWidth&&(mode!=='menu'||sbs))?'flex':'none';}
 addEventListener('resize',fitRenderer);
 addEventListener('orientationchange',()=>{fitRenderer();
  [60,250,600].forEach(ms=>setTimeout(fitRenderer,ms));});
@@ -1146,7 +1184,9 @@ function stepRunner(dt){
  fpArms.children[1].position.set(armX,-.47+Math.abs(sw)*.22,-.74-sw*.55);
  fpArms.position.y-=duckDrop*.25;
  glow.position.set(N.x,3.2,-5);
- setHud(STAGES[N.stage].name+' · Score <b>'+N.score+'</b> · Coins <b>'+N.coins+'</b>'+
+ /* SBS pill is narrowed to fit the far plane, so the stage name (already
+    announced by the banner) drops out and points/coins stay one line */
+ setHud((sbs?'':STAGES[N.stage].name+' · ')+'Score <b>'+N.score+'</b> · Coins <b>'+N.coins+'</b>'+
   (N.boostT>0?' · <b>BOOST +2</b>':''));}
 function stepReturn(dt){if(R.over){setHud('<b>RETURN</b> · Game over — tap to play again');return;}
  if(R.stuck){ball.position.set(paddle.position.x,paddle.position.y+.65,2.0);}
@@ -1176,7 +1216,7 @@ function stepReturn(dt){if(R.over){setHud('<b>RETURN</b> · Game over — tap to
  cam.fov=62;cam.position.set(paddle.position.x*.25,.2,10.5);
  cam.lookAt(lookYaw*14,lookPitch*8,-14);
  glow.position.copy(ball.position);
- setHud('<b>RETURN</b> · Score '+R.score+' · Lives '+R.lives+(R.stuck?' · Tap to launch':''));}
+ setHud((sbs?'':'<b>RETURN</b> · ')+'Score '+R.score+' · Lives '+R.lives+(R.stuck?' · Tap to launch':''));}
 function stepMenu(dt,t){stepWorld(dt,7);
  cam.fov=58;cam.position.set(Math.sin(t*.16)*1.1,2.05+Math.sin(t*.4)*.14,.4);
  cam.lookAt(Math.sin(t*.16)*2.2,1.5,-24);
