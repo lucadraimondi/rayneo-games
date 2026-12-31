@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r14</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r15</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -728,7 +728,7 @@ const tunnelParts={walls:[],curbs:[],strips:[],ribs:[],posters:[]};
    opening ahead): 28 segments sized from their tunnel s-coordinate */
 const tunnelSegs=[];
 {const unitBox=new THREE.BoxGeometry(1,1,6.1);
- const ceilMat=new THREE.MeshStandardMaterial({color:0x66727e,roughness:.95,emissive:0x1c242c,emissiveIntensity:.55});
+ const ceilMat=new THREE.MeshStandardMaterial({color:0x66727e,roughness:.95,emissive:0x39434e,emissiveIntensity:1.15});
  const stripMat2=new THREE.MeshStandardMaterial({color:0xe8fbff,emissive:0xbfe8f2,emissiveIntensity:1.6});
  const guideMat2=new THREE.MeshStandardMaterial({color:0x9fe8f2,emissive:0x2a9ab0,emissiveIntensity:1.1,roughness:.5});
  for(let i=0;i<28;i++){const g=new THREE.Group();g.visible=false;scene.add(g);
@@ -747,6 +747,7 @@ function updateTunnelSegments(s){
   const wx=halfWAt(centerS),cy=ceilAt(centerS),by=-BASE_D;
   seg.wallL.scale.set(.45,cy,1);seg.wallL.position.set(-(wx+.225),by+cy/2,0);
   seg.wallR.scale.set(.45,cy,1);seg.wallR.position.set(wx+.225,by+cy/2,0);
+  seg.ceil.visible=centerS>=75;seg.stripL.visible=centerS>=75;seg.stripR.visible=centerS>=75;
   seg.ceil.scale.set(2*wx+1.2,.45,1);seg.ceil.position.set(0,by+cy+.225,0);
   seg.stripL.scale.set(.34,.07,1);seg.stripL.position.set(-lerp(1.2,1.9,smooth01((centerS-126)/18)),by+cy-.22,0);
   seg.stripR.scale.set(.34,.07,1);seg.stripR.position.set(lerp(1.2,1.9,smooth01((centerS-126)/18)),by+cy-.22,0);
@@ -1825,7 +1826,7 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r14';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r15';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
  perfLines.push(name+' @'+Math.round(N.dist||0)+'m baseY'+(N.baseY||0).toFixed(2)+' glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
