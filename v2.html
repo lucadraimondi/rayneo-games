@@ -601,8 +601,18 @@ const STAGES=[
  {name:'Sun-Baked Market',fog:0x9a683c,top:0x36466e,mid:0xd98a44,bot:0x5a3420,sun:0xffc98a,sunI:2.5,hemiI:1.22,stars:0,lantern:.85,exposure:1.22},
  {name:'Lantern Festival',fog:0x2a2a4e,top:0x141a3e,mid:0x6a3a5e,bot:0x2a1a2e,sun:0xff9a7a,sunI:1.15,hemiI:.8,stars:.55,lantern:1.7,exposure:1.05},
  {name:'Volcano Express',fog:0x3a1a10,top:0x1c0d10,mid:0x7a2e14,bot:0x2a0f08,sun:0xff7a3a,sunI:1.5,hemiI:.72,stars:.3,lantern:1.35,exposure:1.08},
- {name:'Glowing Deep',fog:0x0a2a36,top:0x04121e,mid:0x0e3a4a,bot:0x06222e,sun:0x7ad8d0,sunI:.95,hemiI:.78,stars:.9,lantern:1.9,exposure:1.1}];
-const THRESH=[1200,1800,2500];
+ {name:'Glowing Deep',fog:0x0a2a36,top:0x04121e,mid:0x0e3a4a,bot:0x06222e,sun:0x7ad8d0,sunI:.95,hemiI:.78,stars:.9,lantern:1.9,exposure:1.1},
+ /* Morning: dawn, not noon — cool blue sky/shadows, peach horizon,
+    misty fog, lanterns nearly out. Reads fresh after Glowing Deep
+    and distinct from Sun-Baked Market's warm gold. */
+ {name:'Morning Express',fog:0xc3d2e0,top:0x3b6fa0,mid:0x9fc5e8,bot:0xe8b892,sun:0xffe4b5,sunI:1.85,hemiI:1.02,stars:0,lantern:.18,exposure:1.08}];
+const THRESH=[1200,1800,2500,3200];
+/* Themes cycle every 4000 points: ... Glowing Deep -> Morning ->
+   back to Sun-Baked Market for loop 2+, score keeps climbing. */
+const CYCLE=4000;
+function stageForScore(score){const inCycle=((score%CYCLE)+CYCLE)%CYCLE;
+ let i=0;while(i<THRESH.length&&inCycle>=THRESH[i])i++;
+ return{stage:i,loop:Math.floor(score/CYCLE),inCycle:inCycle};}
 let paletteFrom=null,paletteTo=null,paletteT=1;
 function snapshotPalette(){return{fog:scene.fog.color.clone(),top:skyUni.top.value.clone(),
  mid:skyUni.mid.value.clone(),bot:skyUni.bot.value.clone(),sun:sunLight.color.clone(),
@@ -616,8 +626,8 @@ function applyPalette(p){scene.fog.color.copy(p.fog);skyUni.top.value.copy(p.top
 function stagePalette(i){const s=STAGES[i];return{fog:new THREE.Color(s.fog),top:new THREE.Color(s.top),
  mid:new THREE.Color(s.mid),bot:new THREE.Color(s.bot),sun:new THREE.Color(s.sun),
  sunI:s.sunI,hemiI:s.hemiI,stars:s.stars,lantern:s.lantern,exposure:s.exposure};}
-function setStage(i,announce){N.stage=i;paletteFrom=snapshotPalette();paletteTo=stagePalette(i);paletteT=0;
- if(announce)showBanner(i===0?'Stage 1':'Stage '+(i+1),STAGES[i].name);}
+function setStage(i,announce,loop){N.stage=i;N.loop=loop||0;paletteFrom=snapshotPalette();paletteTo=stagePalette(i);paletteT=0;
+ if(announce)showBanner('Stage '+(i+1)+(N.loop?' · Loop '+(N.loop+1):''),STAGES[i].name);}
 function stepPalette(dt){if(paletteT>=1)return;paletteT=Math.min(1,paletteT+dt/2.4);
  const t=paletteT*paletteT*(3-2*paletteT),a=paletteFrom,b=paletteTo;
  applyPalette({fog:a.fog.clone().lerp(b.fog,t),top:a.top.clone().lerp(b.top,t),
@@ -835,8 +845,8 @@ function posePlayer(phase,air,duckAmt,lean){
 
 /* ---------- obstacles & coins ---------- */
 const obs=[],coins=[];
-const coinSideMat=new THREE.MeshStandardMaterial({color:0xc9962a,metalness:.85,roughness:.25,emissive:0x4a3208});
-const coinFaceMat=new THREE.MeshStandardMaterial({map:coinFaceTex,metalness:.7,roughness:.28,emissive:0x5a3d0a});
+const coinSideMat=new THREE.MeshStandardMaterial({color:0x7a4e00,metalness:.85,roughness:.3,emissive:0x2a1a00});
+const coinFaceMat=new THREE.MeshStandardMaterial({map:coinFaceTex,metalness:.7,roughness:.28,emissive:0xd49a00,emissiveIntensity:.32});
 const coinGeo=new THREE.CylinderGeometry(.36,.36,.09,28);
 function makeTrain(lane,z){const g=new THREE.Group();const sideMat=choice(trainSideMats);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,3.05,18),
@@ -946,7 +956,7 @@ for(let i=0;i<16;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),
  t.visible=false;retGroup.add(t);trail.push(t);}
 
 /* ---------- state & HUD ---------- */
-const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,score:0,crashT:0,overAt:0,boostT:0};
+const N={lane:0,x:0,y:0,vy:0,duck:0,speed:15,dist:0,coins:0,spawn:1,over:false,run:0,stage:0,loop:0,score:0,crashT:0,overAt:0,boostT:0};
 const R={vx:.8,vy:.6,vz:-9,stuck:true,score:0,lives:3,over:false};
 const hudL=document.getElementById('hudL'),hudR=document.getElementById('hudR');
 let lastHud='';
@@ -1187,10 +1197,11 @@ function stepRunner(dt){
   const hit=o.type==='barrier'?N.y<.82:o.type==='sign'?(N.duck<=0&&N.y<1.55):N.y<2.7;
   if(hit){crash();break;}}
  N.score=Math.floor(N.dist)+N.coins*10;
- while(N.stage<3&&N.score>=THRESH[N.stage])setStage(N.stage+1,true);
+ const sf=stageForScore(N.score);
+ if(sf.stage!==N.stage||sf.loop!==N.loop)setStage(sf.stage,true,sf.loop);
  const prev=N.stage===0?0:THRESH[N.stage-1];
- const next=N.stage<3?THRESH[N.stage]:N.score+1;
- const pw=clamp((N.score-prev)/(next-prev)*100,0,100)+'%';
+ const next=N.stage<THRESH.length?THRESH[N.stage]:CYCLE;
+ const pw=clamp((sf.inCycle-prev)/(next-prev)*100,0,100)+'%';
  $('progressFill').style.width=pw;$('progressFill2').style.width=pw;
  /* camera + arms / third-person courier */
  const bob=N.y>0?0:Math.abs(Math.sin(N.run*11))*.085;
