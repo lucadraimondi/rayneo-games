@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r10</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r11</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -713,10 +713,10 @@ const tunnelParts={walls:[],curbs:[],strips:[],ribs:[],posters:[]};
  wet.rotation.x=-Math.PI/2;wet.position.set(0,.032,-130);tunnel.add(wet);
  /* ribs: pillars + beam + sconce, recycled as movers inside tunnel */
  for(let i=0;i<12;i++){const g=new THREE.Group();
-  for(const side of[-1,1]){g.add(box(.5,5.0,.55,M.darkSteel,side*5.15,2.5,0));
+  for(const side of[-1,1]){g.add(box(.5,5.0,.55,M.steel,side*5.15,2.5,0));
    const sc=new THREE.Mesh(stallGeo.lantern,lanternMats[1]);
    sc.scale.set(.8,.65,.8);sc.position.set(side*4.8,3.6,0);g.add(sc);}
-  g.add(box(10.8,.55,.55,M.darkSteel,0,4.85,0));
+  g.add(box(10.8,.32,.4,M.steel,0,5.0,0));
   g.add(box(3.6,.09,.3,stripMat,0,4.55,0));
   g.position.z=-i*12;tunnel.add(g);tunnelParts.ribs.push(g);
   movers.push({obj:g,span:144});}
@@ -783,10 +783,11 @@ function makeRampMesh(z,down,forcedLane){
   const segLen=Math.hypot(3,y1-y0)+.15,ang=Math.atan2(y1-y0,3);
   const slab=box(8.6,.3,segLen,rampDeckMat,0,(y0+y1)/2-.15,-(s0+s1)/2);
   slab.rotation.x=ang;g.add(slab);
-  if(i%2===0){const skin=new THREE.Mesh(
-    cachedGeo('rampSkinWide',()=>new THREE.PlaneGeometry(3.4,6.2)),chevMat);
+  if(i%2===0)for(const lx of(down?[-2.2,0,2.2]:[forcedLane*2.2])){
+   const skin=new THREE.Mesh(
+    cachedGeo('rampSkinWide',()=>new THREE.PlaneGeometry(2.0,6.2)),chevMat);
    skin.rotation.x=-Math.PI/2+ang;
-   skin.position.set(down?0:forcedLane*2.2,(y0+y1)/2+.03,-(s0+3));g.add(skin);}
+   skin.position.set(lx,(y0+y1)/2+.03,-(s0+3));g.add(skin);}
   for(const side of[-1,1]){const top=.45,bot=Math.min(y0,y1)-.3;
    g.add(box(.45,top-bot,3.1,concreteMat,side*4.5,(top+bot)/2,-(s0+s1)/2));
    g.add(box(.5,.14,3.1,barrierMat,side*4.5,top+.05,-(s0+s1)/2));}
@@ -794,7 +795,7 @@ function makeRampMesh(z,down,forcedLane){
  return{mesh:g,lane:0,z:z,type:'rampmesh',len:30,tspeed:0};}
 function startBasement(){
  N.basement=1;N.baseS0=N.dist;N.forcedLane=choice([-1,0,1]);
- N.paletteDone=false;N.exitPaletteDone=false;N.entered=false;N.telegraphShown=false;
+ N.paletteDone=false;N.exitPaletteDone=false;N.entered=false;N.telegraphShown=false;N.morphShown=false;
  tunnel.visible=true;setTunnelMorph(0);perfMark('BASEMENT');
  obs.push(makeRampMesh(-36,true,0));
  obs.push(makeFrame(-66,-BASE_D,8.6,4.4,'BASEMENT'));
@@ -1612,6 +1613,8 @@ function stepRunner(dt){
   if(!N.paletteDone&&s>=30){N.paletteDone=true;
    setPalette(BASEMENT_PALETTE,36/Math.max(N.speed,15));}
   if(s>=66&&!N.entered){N.entered=true;whistle(false);}
+  if(s>=130&&!N.morphShown){N.morphShown=true;
+   showBanner('Tunnel opens up','MAIN TUNNEL');}
   if(s>=240&&!N.telegraphShown){N.telegraphShown=true;
    showBanner('Two trains ahead',N.useSign||'USE MIDDLE');whistle(false);}
   if(s>=382&&tunnel.visible)tunnel.visible=false; /* open cut on ramp up */
@@ -1774,9 +1777,9 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r10';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r11';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
- perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
+ perfLines.push(name+' @'+Math.round(N.dist||0)+'m baseY'+(N.baseY||0).toFixed(2)+' glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
  if(perfLines.length>8)perfLines.shift();
  if(perfEl)perfEl.textContent=perfLines.join('\n');}
