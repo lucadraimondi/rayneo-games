@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r8</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r9</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -495,9 +495,11 @@ for(const side of[-1,1]){
  world.add(box(.7,1.05,260,trackWallMat,side*6.35,.52,-105));
  world.add(box(1.0,.2,260,trackCapMat,side*6.35,1.14,-105));}
 /* overhead catenary wires — thick enough to read at speed */
+const catenaryWires=[];
 for(const x of[-2.2,0,2.2]){
  const wire=cyl(.02,.02,260,M.steel,x,6.55,-105,6);wire.rotation.x=Math.PI/2;world.add(wire);
- const msg=cyl(.014,.014,260,M.steel,x,7.2,-105,6);msg.rotation.x=Math.PI/2;world.add(msg);}
+ const msg=cyl(.014,.014,260,M.steel,x,7.2,-105,6);msg.rotation.x=Math.PI/2;world.add(msg);
+ catenaryWires.push(wire,msg);}
 
 /* ---------- recyclable scenery ---------- */
 const movers=[]; /* {obj, span, onWrap} */
@@ -642,6 +644,8 @@ const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial(
  {color:0xffd9a8,size:.09,transparent:true,opacity:.65,depthWrite:false}));
 world.add(dust);
 function stepWorld(dt,speed){
+ const hideOver=obs.some(o=>o.type==='setpiece')||N.baseY<-.5;
+ for(const w of catenaryWires)w.visible=!hideOver;
  ballastTex.offset.y=(ballastTex.offset.y+speed*dt/5)%1;
  bedTex.offset.y=(bedTex.offset.y+speed*dt/4.06)%1;
  let dirty=false;
@@ -650,10 +654,9 @@ function stepWorld(dt,speed){
  if(dirty)drawSleepers();
  for(const m of movers){m.obj.position.z+=speed*dt;
   if(m.obj.position.z>16){m.obj.position.z-=m.span;if(m.onWrap)m.onWrap(m.obj);}
-  if(m.tag==='prop')m.obj.visible=!(N.baseY<-.5);
+  if(m.tag==='prop')m.obj.visible=!(N.baseY<-.5||N.platType);
   if(m.overhead){const z=m.obj.position.z;
-   const over=obs.some(o=>o.type==='setpiece'&&z<=o.z+2&&z>=o.z-SET_LEN-20);
-   if(over||N.baseY<-.5)m.obj.visible=false;else if(z<-70)m.obj.visible=true;}}
+   if(hideOver)m.obj.visible=false;else if(z<-70)m.obj.visible=true;}}
  const dp=dustGeo.attributes.position.array;
  for(let i=0;i<DUST;i++){dp[i*3+2]+=speed*dt*1.02;dp[i*3+1]+=Math.sin(dp[i*3+2]*.4+i)*dt*.25;
   if(dp[i*3+2]>7){dp[i*3+2]=-95;dp[i*3]=rand(-9,9);dp[i*3+1]=rand(.2,6.5);}}
@@ -687,7 +690,7 @@ const tunnelParts={walls:[],curbs:[],strips:[],ribs:[],posters:[]};
   tunnelParts.walls.push(wall);
   const curb=box(.7,.5,260,M.stone,side*5.15,.25,-130);tunnel.add(curb);
   tunnelParts.curbs.push(curb);}
- const ceil=box(11.6,.45,260,new THREE.MeshStandardMaterial({color:0x272c33,roughness:.95}),0,5.15,-130);
+ const ceil=box(11.6,.45,260,new THREE.MeshStandardMaterial({color:0x3d454f,roughness:.95}),0,5.15,-130);
  tunnel.add(ceil);tunnelParts.ceil=ceil;
  const stripMat=new THREE.MeshStandardMaterial({color:0xe8fbff,emissive:0xbfe8f2,emissiveIntensity:1.6});
  for(const x of[-1.9,1.9]){const st=box(.34,.07,260,stripMat,x,4.9,-130);
@@ -720,12 +723,12 @@ const tunnelParts={walls:[],curbs:[],strips:[],ribs:[],posters:[]};
    onWrap:function(o){o.material=choice(posterMats);}});}}
 /* small tunnel (walls +-3.9, ceiling 3.9) opens into big (+-5.55, 5.15) */
 function setTunnelMorph(f){
- const wx=lerp(3.9,5.55,f),cy=lerp(3.9,5.15,f);
+ const wx=lerp(3.3,5.55,f),cy=lerp(3.4,5.15,f);
  tunnelParts.walls.forEach((w,i)=>{w.position.x=(i?-1:1)*(wx+.225);w.position.y=cy/2;w.scale.y=cy/5.4;});
  tunnelParts.curbs.forEach((c,i)=>{c.position.x=(i?-1:1)*(wx-.4);});
  tunnelParts.ceil.position.y=cy+.225;tunnelParts.ceil.scale.x=lerp(8.4,11.6,f)/11.6;
  tunnelParts.strips.forEach((st,i)=>{st.position.x=(i?-1:1)*lerp(1.2,1.9,f);st.position.y=cy-.22;});
- tunnelParts.ribs.forEach(r=>{r.scale.x=lerp(.72,1,f);r.scale.y=cy/5.15;});
+ tunnelParts.ribs.forEach(r=>{r.scale.x=lerp(.6,1,f);r.scale.y=cy/5.15;});
  tunnelParts.posters.forEach((p,i)=>{p.position.x=(i%2?1:-1)*(wx-.25);});
  tunnelParts.bed.scale.x=lerp(7.8,8.6,f)/8.6;}
 const BASEMENT_PALETTE={fog:0x14181f,top:0x0a0d12,mid:0x161c24,bot:0x080a0d,
@@ -754,38 +757,41 @@ function makeFrame(z,y,w,h,sign){
  for(const side of[-1,1])g.add(box(.8,h,.8,M.brick,side*(w/2),h/2,0));
  g.add(box(w+.8,.9,.8,M.brick,0,h+.2,0));
  g.add(box(w+1.1,.32,.9,M.stone,0,h+.8,0));
- const board=new THREE.Mesh(new THREE.BoxGeometry(4.6,.85,.14),
-  [M.woodDark,M.woodDark,M.woodDark,M.woodDark,
-   signMat(sign,'#14181f','#ffd98a'),M.woodDark]);
- board.position.set(0,h-.75,.5);g.add(board);
+ const sm=signMat(sign,'#14181f','#ffd98a'),front=sm.clone();
+ front.emissive=new THREE.Color(0xffffff);front.emissiveMap=sm.map;
+ front.emissiveIntensity=.6;
+ const board=new THREE.Mesh(new THREE.BoxGeometry(5.6,1.05,.14),
+  [M.woodDark,M.woodDark,M.woodDark,M.woodDark,front,M.woodDark]);
+ board.position.set(0,h-.85,.5);g.add(board);
  for(const side of[-1,1]){const l=new THREE.Mesh(stallGeo.lantern,lanternMats[1]);
   l.position.set(side*(w/2-.7),h-1.1,.55);g.add(l);
   const gl=glowSprite(2.0,0xff9a5a,.55);gl.position.copy(l.position);g.add(gl);}
  g.position.set(0,y,z);scene.add(g);
  return{mesh:g,lane:0,z:z,type:'frame',len:0,tspeed:0};}
+const rampDeckMat=new THREE.MeshStandardMaterial({color:0xcbb894,roughness:.85});
 function makeRampMesh(z,down,forcedLane){
  const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
  for(let i=0;i<10;i++){const s0=i*3,s1=s0+3;
   const y0=down?-BASE_D*smooth01(s0/30):-BASE_D*(1-smooth01(s0/30));
   const y1=down?-BASE_D*smooth01(s1/30):-BASE_D*(1-smooth01(s1/30));
   const segLen=Math.hypot(3,y1-y0)+.15,ang=Math.atan2(y1-y0,3);
-  const slab=box(8.6,.3,segLen,deckMat,0,(y0+y1)/2-.15,-(s0+s1)/2);
+  const slab=box(8.6,.3,segLen,rampDeckMat,0,(y0+y1)/2-.15,-(s0+s1)/2);
   slab.rotation.x=ang;g.add(slab);
+  const skin=new THREE.Mesh(cachedGeo('rampSkinWide',()=>new THREE.PlaneGeometry(2.0,3.1)),chevMat);
+  skin.rotation.x=-Math.PI/2+ang;
+  skin.position.set(down?0:forcedLane*2.2,(y0+y1)/2+.03,-(s0+s1)/2);g.add(skin);
   for(const side of[-1,1]){const top=.45,bot=Math.min(y0,y1)-.3;
    g.add(box(.45,top-bot,3.1,concreteMat,side*4.5,(top+bot)/2,-(s0+s1)/2));}
-  if(!down&&i%2===0){const w=new THREE.Mesh(
-    cachedGeo('warnStrip',()=>new THREE.PlaneGeometry(1.9,1.15)),chevMat);
-   w.rotation.x=-Math.PI/2+ang;w.rotation.z=Math.PI;
-   w.position.set(forcedLane*2.2,(y0+y1)/2+.04,-(s0+s1)/2);g.add(w);}}
+}}
  return{mesh:g,lane:0,z:z,type:'rampmesh',len:30,tspeed:0};}
 function startBasement(){
  N.basement=1;N.baseS0=N.dist;N.forcedLane=choice([-1,0,1]);
- N.paletteDone=false;N.exitPaletteDone=false;N.entered=false;
+ N.paletteDone=false;N.exitPaletteDone=false;N.entered=false;N.telegraphShown=false;
  tunnel.visible=true;setTunnelMorph(0);perfMark('BASEMENT');
  obs.push(makeRampMesh(-36,true,0));
  obs.push(makeFrame(-66,-BASE_D,8.6,4.4,'BASEMENT'));
  obs.push(makeFrame(-120,-BASE_D,11.6,5.6,'MAIN TUNNEL'));
- const useSign=N.forcedLane<0?'USE LEFT':N.forcedLane>0?'USE RIGHT':'USE MIDDLE';
+ N.useSign=N.forcedLane<0?'USE LEFT':N.forcedLane>0?'USE RIGHT':'USE MIDDLE';const useSign=N.useSign;
  obs.push(makeFrame(-260,-BASE_D,11.6,5.6,useSign));
  for(let d=276;d<=348;d+=8)addCoin(N.forcedLane,-d,-BASE_D+.85);
  for(const lane of[-1,0,1])if(lane!==N.forcedLane){
@@ -1093,7 +1099,7 @@ function posePlayer(phase,air,duckAmt,lean){
 const obs=[],coins=[];
 const coinSideMat=new THREE.MeshStandardMaterial({color:0x7a4e00,metalness:.85,roughness:.3,emissive:0x2a1a00});
 const coinFaceMat=new THREE.MeshStandardMaterial({map:coinFaceTex,metalness:.7,roughness:.28,emissive:0xd49a00,emissiveIntensity:.32});
-const coinGeo=new THREE.CylinderGeometry(.36,.36,.09,28);
+const coinGeo=new THREE.CylinderGeometry(.30,.30,.09,28);
 function makeTrain(lane,z,parent,parked){const g=new THREE.Group();const sideMat=choice(trainSideMats);
  const body=new THREE.Mesh(cachedGeo('trainBody',()=>new THREE.BoxGeometry(2.05,3.05,18)),
   [sideMat,sideMat,M.roof,M.darkSteel,cabMat,M.darkSteel]);
@@ -1152,7 +1158,7 @@ function makeSign(lane,z){const g=new THREE.Group();
 function addCoin(lane,z,y){const g=new THREE.Group();
  const c=new THREE.Mesh(coinGeo,[coinSideMat,coinFaceMat,coinFaceMat]);
  c.rotation.x=Math.PI/2;g.add(c);
- const gl=glowSprite(1.25,0xffd98a,.4);g.add(gl);
+ const gl=glowSprite(.9,0xffd98a,.35);g.add(gl);
  g.position.set(lane*2.2,y||.85,z);scene.add(g);
  coins.push({mesh:g,lane:lane,z:z,y:y||.85});}
 
@@ -1588,12 +1594,14 @@ function stepRunner(dt){
  if(N.basement){const s=N.dist-N.baseS0;
   N.baseY=baseYAt(s);
   tunnel.position.y=-BASE_D;
-  tunnel.position.z=clamp(s-66,-66,18);
+  tunnel.position.z=clamp(s-72,-72,18);
   setTunnelMorph(smooth01((s-102)/18));
   setHole(s<36?-(36-s)-2:14);
   if(!N.paletteDone&&s>=30){N.paletteDone=true;
    setPalette(BASEMENT_PALETTE,36/Math.max(N.speed,15));}
   if(s>=66&&!N.entered){N.entered=true;whistle(false);}
+  if(s>=240&&!N.telegraphShown){N.telegraphShown=true;
+   showBanner('Two trains ahead',N.useSign||'USE MIDDLE');whistle(false);}
   if(s>=382&&tunnel.visible)tunnel.visible=false; /* open cut on ramp up */
   if(!N.exitPaletteDone&&s>=368){N.exitPaletteDone=true;
    setPalette(STAGES[N.stage],36/Math.max(N.speed,15));}
@@ -1679,7 +1687,7 @@ function stepRunner(dt){
    cam.position.y=Math.min(cam.position.y,cp.h-.66);
   if(N.basement){const s=N.dist-N.baseS0;
    if(s>60&&s<404)cam.position.y=Math.min(cam.position.y,
-    N.baseY+lerp(3.55,4.55,smooth01((s-102)/18)));}}
+    N.baseY+lerp(3.15,4.55,smooth01((s-102)/18)));}}
  N.launchT=Math.max(0,(N.launchT||0)-dt*.75);
  cam.fov=58+Math.min(9,(N.speed-15)*.32)+(N.boostT>0?3.5:0)+cb*4+(sbs?0:8*N.launchT);cam.updateProjectionMatrix();
  cam.lookAt(
@@ -1754,7 +1762,7 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r8';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r9';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
  perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
