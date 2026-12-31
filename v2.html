@@ -782,7 +782,7 @@ function makeRampMesh(z,down,forcedLane){
   skin.position.set(down?0:forcedLane*2.2,(y0+y1)/2+.03,-(s0+s1)/2);g.add(skin);
   for(const side of[-1,1]){const top=.45,bot=Math.min(y0,y1)-.3;
    g.add(box(.45,top-bot,3.1,concreteMat,side*4.5,(top+bot)/2,-(s0+s1)/2));}
-}}
+ }
  return{mesh:g,lane:0,z:z,type:'rampmesh',len:30,tspeed:0};}
 function startBasement(){
  N.basement=1;N.baseS0=N.dist;N.forcedLane=choice([-1,0,1]);
