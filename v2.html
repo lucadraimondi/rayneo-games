@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r5</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r6</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -799,7 +799,7 @@ const fpArms=new THREE.Group();
  /* skin texture: pores, knuckle crease bands (v along finger tubes),
     faint veins, warm blush — the photo cues that read at a glance */
  const skinTex=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
-  gr.addColorStop(0,'#c98a62');gr.addColorStop(.5,'#b97a56');gr.addColorStop(1,'#a56844');
+  gr.addColorStop(0,'#c08a68');gr.addColorStop(.5,'#ad7a5c');gr.addColorStop(1,'#9a6a4e');
   g.fillStyle=gr;g.fillRect(0,0,w,h);
   for(let i=0;i<6500;i++){g.fillStyle=Math.random()<.5?
     'rgba(255,225,200,'+rand(.03,.09)+')':'rgba(90,45,28,'+rand(.03,.09)+')';
@@ -820,7 +820,7 @@ const fpArms=new THREE.Group();
  const skin=new THREE.MeshStandardMaterial({map:skinTex,roughness:.58});
  const skinShade=new THREE.MeshStandardMaterial({map:skinTex,color:0xd8b096,roughness:.64});
  const nailMat=new THREE.MeshStandardMaterial({color:0xe8c4b2,roughness:.18,metalness:.05,
-  emissive:0x3a241c,emissiveIntensity:.35});
+  emissive:0x3a241c,emissiveIntensity:.12});
  /* solid tapered tube along a curve, capped at both ends */
  function taperedTube(pts,radii,mat,seg,radial){
   seg=seg||30;radial=radial||18;
@@ -883,7 +883,7 @@ const fpArms=new THREE.Group();
      side pointing forward. Identical on both hands, mirrored. */
   const hand=new THREE.Group();
   hand.position.set(-s*.03,.115,-.79);
-  hand.rotation.set(.52,-s*.18,s*.08);
+  hand.rotation.set(.38,-s*.14,s*.06);
   hand.add(roundedPlate(.16,.135,.185,.06,skin));
   const fingerLen=[.94,1.04,1,.82];
   for(let i=0;i<4;i++){const fx=(i-1.5)*.046,L=fingerLen[i];
@@ -895,7 +895,7 @@ const fpArms=new THREE.Group();
      specular glint is the strongest peripheral photo cue */
   for(let i=0;i<4;i++){const fx=(i-1.5)*.046,L=fingerLen[i];
    const nail=new THREE.Mesh(new THREE.SphereGeometry(.021,14,10),nailMat);
-   nail.scale.set(.82,.34,1.25);
+   nail.scale.set(.68,.26,1.05);
    nail.position.set(fx,-.028,-.128*L);nail.rotation.x=.95;hand.add(nail);}
   /* thenar mound at the thumb base, mostly buried in the block */
   const mound=new THREE.Mesh(new THREE.SphereGeometry(.058,18,14),skin);
@@ -907,14 +907,14 @@ const fpArms=new THREE.Group();
     [-s*.04,.128,-.085],[-s*.015,.116,-.128]],
    [.032,.031,.029,.026,.021],skin,24,14));
   const thumbNail=new THREE.Mesh(new THREE.SphereGeometry(.023,14,10),nailMat);
-  thumbNail.scale.set(.85,.34,1.3);
+  thumbNail.scale.set(.7,.26,1.1);
   thumbNail.position.set(-s*.022,.132,-.112);thumbNail.rotation.set(.5,-s*.25,0);
   hand.add(thumbNail);
   /* plain gold band on the left ring finger */
   if(s<0){const ring=new THREE.Mesh(new THREE.TorusGeometry(.030,.0075,10,24),goldMat);
    ring.position.set(.5*.046,.085,-.045);ring.rotation.x=.9;hand.add(ring);}
   arm.add(hand);
-  arm.position.set(s*.08,-.44,-.72);arm.rotation.y=-s*.30;arm.scale.setScalar(.58);
+  arm.position.set(s*.08,-.44,-.72);arm.rotation.y=-s*.30;arm.scale.setScalar(.52);
   fpArms.add(arm);}}
 fpArms.visible=false;scene.add(fpArms);
 /* ---------- third-person runner ----------
@@ -1092,8 +1092,10 @@ function addCoin(lane,z,y){const g=new THREE.Group();
    -> gap -> bridge. One moving group, parked trains (tspeed 0) so the
    roof stays aligned with the ramp. Cyan/white = safe route in every
    theme (orange vanishes in Volcano/Lantern); crimson = lethal. */
-const ROOF_Y=3.56,RAMP_LEN=14,ROOF_LEN=36,BOARD_LEN=3.4,GAP_LEN=15,BRIDGE_LEN=40,BOARD_VY=11.0;
-const SET_LEN=RAMP_LEN+ROOF_LEN+BOARD_LEN+GAP_LEN+BRIDGE_LEN;
+const ROOF_Y=3.56,RAMP_LEN=18,ROOF_LEN=36,BOARD_LEN=3.4,GAP_LEN=12,BRIDGE_LEN=44,BOARD_VY=13.5;
+const BRIDGE_Y=ROOF_Y+1.6,DOWN_LEN=16; /* extravagant launch to a higher roof (King Dec31) */
+const SET_LEN=RAMP_LEN+ROOF_LEN+BOARD_LEN+GAP_LEN+BRIDGE_LEN+DOWN_LEN;
+const smooth01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const chevTex=tex((g,w,h)=>{g.fillStyle='#0a2e3a';g.fillRect(0,0,w,h);
  g.strokeStyle='#00e5ff';g.lineWidth=34;g.lineCap='round';
  for(let i=0;i<3;i++){const y=70+i*150;g.beginPath();
@@ -1110,15 +1112,19 @@ const roofSignMat=signMat('ROOF RUN','#0a2e3a','#aef4ff');
 function makeSetpiece(lane,z){
  const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
  const lx=lane*2.2;
- /* ramp wedge: rotated slab + side skirts + pillars + chevron skin */
- const rampAng=Math.atan2(ROOF_Y,RAMP_LEN),rampLen=Math.hypot(RAMP_LEN,ROOF_Y);
- const ramp=box(1.95,.28,rampLen,M.steel,lx,ROOF_Y/2-.1,-RAMP_LEN/2);
- ramp.rotation.x=rampAng;g.add(ramp);
- const skin=new THREE.Mesh(cachedGeo('rampSkin',()=>new THREE.PlaneGeometry(1.7,rampLen)),chevMat);
- skin.position.set(lx,ROOF_Y/2+.06,-RAMP_LEN/2);skin.rotation.x=-Math.PI/2+rampAng;
- g.add(skin);
- for(const side of[-1,1])for(let i=1;i<=3;i++){const s=i*RAMP_LEN/4;
-  g.add(box(.16,ROOF_Y*s/RAMP_LEN,.16,M.darkSteel,lx+side*.85,ROOF_Y*s/RAMP_LEN/2,-s));}
+ /* curved ramp: 9 segments following the smoothstep surface, so entry
+    and roof join have no angle kink (King: ramp clunky) */
+ for(let i=0;i<9;i++){const s0=i*RAMP_LEN/9,s1=(i+1)*RAMP_LEN/9;
+  const h0=ROOF_Y*smooth01(s0/RAMP_LEN),h1=ROOF_Y*smooth01(s1/RAMP_LEN);
+  const segLen=Math.hypot(s1-s0,h1-h0)+.12,ang=Math.atan2(h1-h0,s1-s0);
+  const slab=box(1.95,.26,segLen,M.steel,lx,(h0+h1)/2-.12,-(s0+s1)/2);
+  slab.rotation.x=ang;g.add(slab);
+  const skin=new THREE.Mesh(cachedGeo('rampSkinSeg',()=>new THREE.PlaneGeometry(1.7,2.15)),chevMat);
+  skin.position.set(lx,(h0+h1)/2+.025,-(s0+s1)/2);skin.rotation.x=-Math.PI/2+ang;
+  g.add(skin);}
+ for(const side of[-1,1])for(let i=1;i<=4;i++){const s=i*RAMP_LEN/5;
+  const h=ROOF_Y*smooth01(s/RAMP_LEN);
+  g.add(box(.16,Math.max(.2,h),.16,M.darkSteel,lx+side*.85,h/2,-s));}
  /* entry arch sign */
  for(const side of[-1,1])g.add(cyl(.06,.06,3.4,M.steel,lx+side*1.15,1.7,-.4,8));
  const arch=new THREE.Mesh(cachedGeo('roofArch',()=>new THREE.BoxGeometry(2.5,.62,.12)),
@@ -1139,29 +1145,39 @@ function makeSetpiece(lane,z){
  strut.rotation.x=.5;g.add(strut);
  /* bridge deck across all lanes, rails, posts, piers, lanterns */
  const bridgeS=boardS+BOARD_LEN+GAP_LEN;
- const deck=box(6.9,.34,BRIDGE_LEN,deckMat,0,ROOF_Y-.17,-(bridgeS+BRIDGE_LEN/2));
+ const deck=box(6.9,.34,BRIDGE_LEN,deckMat,0,BRIDGE_Y-.17,-(bridgeS+BRIDGE_LEN/2));
  g.add(deck);
- const edge=box(6.9,.1,.55,chevMat,0,ROOF_Y+.02,-bridgeS);g.add(edge);
+ const edge=box(6.9,.1,.55,chevMat,0,BRIDGE_Y+.02,-bridgeS);g.add(edge);
  for(const side of[-1,1]){
-  g.add(box(.12,.12,BRIDGE_LEN,M.steel,side*3.3,ROOF_Y+.95,-(bridgeS+BRIDGE_LEN/2)));
-  g.add(box(.09,.09,BRIDGE_LEN,M.steel,side*3.3,ROOF_Y+.5,-(bridgeS+BRIDGE_LEN/2)));
-  g.add(box(.3,.5,BRIDGE_LEN,M.darkSteel,side*3.35,ROOF_Y-.55,-(bridgeS+BRIDGE_LEN/2)));}
+  g.add(box(.12,.12,BRIDGE_LEN,M.steel,side*3.3,BRIDGE_Y+.95,-(bridgeS+BRIDGE_LEN/2)));
+  g.add(box(.09,.09,BRIDGE_LEN,M.steel,side*3.3,BRIDGE_Y+.5,-(bridgeS+BRIDGE_LEN/2)));
+  g.add(box(.3,.5,BRIDGE_LEN,M.darkSteel,side*3.35,BRIDGE_Y-.55,-(bridgeS+BRIDGE_LEN/2)));}
  const posts=new THREE.InstancedMesh(cachedGeo('b0.1|1|0.1',()=>new THREE.BoxGeometry(.11,1.0,.11)),M.steel,22);
  {let k=0;for(const side of[-1,1])for(let i=0;i<11;i++){
-   dummy.position.set(side*3.3,ROOF_Y+.48,-(bridgeS+1+i*(BRIDGE_LEN-2)/10));
+   dummy.position.set(side*3.3,BRIDGE_Y+.48,-(bridgeS+1+i*(BRIDGE_LEN-2)/10));
    dummy.rotation.set(0,0,0);dummy.updateMatrix();posts.setMatrixAt(k++,dummy.matrix);}}
  g.add(posts);
  for(let i=0;i<4;i++){const s=bridgeS+4+i*(BRIDGE_LEN-8)/3;
-  for(const side of[-1,1])g.add(box(.55,ROOF_Y,.55,M.brick,side*3.05,ROOF_Y/2,-s));}
+  for(const side of[-1,1])g.add(box(.55,BRIDGE_Y,.55,M.brick,side*3.05,BRIDGE_Y/2,-s));}
  for(let i=0;i<6;i++){const l=new THREE.Mesh(stallGeo.lantern,lanternMats[i%4]);
-  l.scale.y=.82;l.position.set((i%2?3.3:-3.3),ROOF_Y+1.25,-(bridgeS+3+i*(BRIDGE_LEN-6)/5));g.add(l);}
+  l.scale.y=.82;l.position.set((i%2?3.3:-3.3),BRIDGE_Y+1.25,-(bridgeS+3+i*(BRIDGE_LEN-6)/5));g.add(l);}
+ /* ramp down from the high bridge: curved segments, all lanes */
+ {const downS=bridgeS+BRIDGE_LEN;
+  for(let i=0;i<8;i++){const s0=i*DOWN_LEN/8,s1=(i+1)*DOWN_LEN/8;
+   const h0=BRIDGE_Y*(1-smooth01(s0/DOWN_LEN)),h1=BRIDGE_Y*(1-smooth01(s1/DOWN_LEN));
+   const segLen=Math.hypot(s1-s0,h0-h1)+.12,ang=Math.atan2(h1-h0,s1-s0);
+   const slab=box(6.9,.3,segLen,deckMat,0,(h0+h1)/2-.15,-(downS+(s0+s1)/2));
+   slab.rotation.x=ang;g.add(slab);}
+  for(const side of[-1,1])for(let i=1;i<=3;i++){const s=i*DOWN_LEN/4;
+   const h=BRIDGE_Y*(1-smooth01(s/DOWN_LEN));
+   g.add(box(.4,Math.max(.2,h),.4,M.brick,side*3.05,h/2,-(downS+s)));}}
  /* coin guidance: up the ramp, along the roof, arc over the gap, bridge */
- for(let i=0;i<5;i++){const s=2+i*3;addCoin(lane,z-s,.85+ROOF_Y*s/RAMP_LEN);}
+ for(let i=0;i<6;i++){const s=2+i*3;addCoin(lane,z-s,.85+ROOF_Y*smooth01(s/RAMP_LEN));}
  for(let i=0;i<8;i++)addCoin(lane,z-(RAMP_LEN+3+i*4.4),ROOF_Y+.85);
- for(let i=0;i<7;i++){const t=i/6;
-  addCoin(lane,z-(boardS+BOARD_LEN+1+t*(GAP_LEN+4)),
-   ROOF_Y+.9+Math.sin(t*Math.PI)*1.9);}
- for(let i=0;i<8;i++)addCoin(lane,z-(bridgeS+4+i*4.6),ROOF_Y+.85);
+ for(let i=0;i<8;i++){const t=i/7;
+  addCoin(lane,z-(boardS+BOARD_LEN+1+t*(GAP_LEN+6)),
+   ROOF_Y+1.1+Math.sin(t*Math.PI)*2.9);}
+ for(let i=0;i<8;i++)addCoin(lane,z-(bridgeS+5+i*5),BRIDGE_Y+.85);
  return{mesh:g,lane:lane,z:z,type:'setpiece',len:SET_LEN,tspeed:0,announced:false};}
 /* platform candidate under the player (z=0) from any live set-piece */
 function platformAt(){
@@ -1169,12 +1185,14 @@ function platformAt(){
   const s=o.z; /* metres of set-piece already past the player */
   if(s<0||s>SET_LEN)continue;
   const laneOk=Math.abs(N.x-o.lane*2.2)<1.05;
-  if(s<RAMP_LEN)return laneOk?{h:ROOF_Y*s/RAMP_LEN,type:'ramp'}:null;
+  if(s<RAMP_LEN)return laneOk?{h:ROOF_Y*smooth01(s/RAMP_LEN),type:'ramp'}:null;
   if(s<RAMP_LEN+ROOF_LEN)return laneOk?{h:ROOF_Y,type:'roof'}:null;
   if(s<RAMP_LEN+ROOF_LEN+BOARD_LEN)
    return laneOk?{h:ROOF_Y+.38*(s-RAMP_LEN-ROOF_LEN)/BOARD_LEN,type:'board'}:null;
-  if(s<RAMP_LEN+ROOF_LEN+BOARD_LEN+GAP_LEN)return null;
-  return{h:ROOF_Y,type:'bridge'};}
+  const gapEnd=RAMP_LEN+ROOF_LEN+BOARD_LEN+GAP_LEN;
+  if(s<gapEnd)return null;
+  if(s<gapEnd+BRIDGE_LEN)return{h:BRIDGE_Y,type:'bridge'};
+  return{h:BRIDGE_Y*(1-smooth01((s-gapEnd-BRIDGE_LEN)/DOWN_LEN)),type:'downramp'};}
  return null;}
 
 function spawn(){const z=-108,lanes=[-1,0,1].sort(()=>Math.random()-.5),p=Math.random();
@@ -1597,8 +1615,8 @@ function stepRunner(dt){
  /* keep fists in frame at any aspect: portrait phone, SBS eye, landscape */
  const armX=clamp(.34*((sbs?innerWidth/2:innerWidth)/innerHeight),.24,.50)*(sbs?.72:1);
  fpArms.scale.setScalar(sbs?.9:1);
- fpArms.children[0].position.set(-armX,-.47+Math.abs(sw)*.22,-.74+sw*.55);
- fpArms.children[1].position.set(armX,-.47+Math.abs(sw)*.22,-.74-sw*.55);
+ fpArms.children[0].position.set(-armX,-.53+Math.abs(sw)*.16,-.76+sw*.38);
+ fpArms.children[1].position.set(armX,-.53+Math.abs(sw)*.16,-.76-sw*.38);
  fpArms.position.y-=duckDrop*.25;
  glow.position.set(N.x,3.2,-5);
  /* SBS pill is narrowed to fit the far plane, so the stage name (already
@@ -1650,7 +1668,7 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r5';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r6';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
  perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
