@@ -150,7 +150,7 @@ body.tp #bar .iconPerson{display:none}
  <div class="kicker">First-person runner</div>
  <h1>MARKET <em>EXPRESS</em></h1>
  <p>Dodge the trains, duck the signs, and run the market line from sunset into the glowing deep.</p>
- <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r6</div>
+ <div class="kicker" style="letter-spacing:.18em;font-size:11px;opacity:.75">build Dec 31 r7</div>
  <button class="btn primary" data-act="bRun">RUNNER</button>
  <button class="btn" data-act="bRet">RETURN</button>
  <div class="row">
@@ -353,6 +353,11 @@ const duckTex=tex((g,w,h)=>{g.fillStyle='#f3e7cf';g.fillRect(0,0,w,h);
  g.lineTo(w-30,h/2+8);g.lineTo(w-88,h/2+72);g.lineTo(w-146,h/2+8);g.lineTo(w-118,h/2+8);g.closePath();g.fill();
  grime(g,w,h,18,.12);},640,256);
 duckTex.wrapS=duckTex.wrapT=THREE.ClampToEdgeWrapping;
+const arrowTex=tex((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#ffffff';
+ g.beginPath();g.moveTo(w/2,18);g.lineTo(w-52,h*.52);g.lineTo(w*.64,h*.52);
+ g.lineTo(w*.64,h-20);g.lineTo(w*.36,h-20);g.lineTo(w*.36,h*.52);
+ g.lineTo(52,h*.52);g.closePath();g.fill();},256,256);
+arrowTex.wrapS=arrowTex.wrapT=THREE.ClampToEdgeWrapping;
 const coinFaceTex=tex((g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);
  gr.addColorStop(0,'#ffe9a8');gr.addColorStop(.75,'#e8b23a');gr.addColorStop(1,'#a8761c');
  g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -688,7 +693,7 @@ const tunnel=new THREE.Group();tunnel.visible=false;world.add(tunnel);
   tunnel.add(p);movers.push({obj:p,span:144,
    onWrap:function(o){o.material=choice(posterMats);}});}}
 const BASEMENT_PALETTE={fog:0x14181f,top:0x0a0d12,mid:0x161c24,bot:0x080a0d,
- sun:0xffb37a,sunI:.72,hemiI:.6,stars:0,lantern:1.55,exposure:1.04,obs:[.14,.2]};
+ sun:0xffb37a,sunI:.72,hemiI:.6,stars:0,lantern:1.55,exposure:1.04,obs:[.8,.2]};
 function paletteObj(p){return{fog:new THREE.Color(p.fog),top:new THREE.Color(p.top),
  mid:new THREE.Color(p.mid),bot:new THREE.Color(p.bot),sun:new THREE.Color(p.sun),
  sunI:p.sunI,hemiI:p.hemiI,stars:p.stars,lantern:p.lantern,exposure:p.exposure,
@@ -720,9 +725,9 @@ function makePortal(z,exit){
 /* ---------- stages ---------- */
 const STAGES=[
  {name:'Sun-Baked Market',fog:0x9a683c,top:0x36466e,mid:0xd98a44,bot:0x5a3420,sun:0xffc98a,sunI:2.5,hemiI:1.22,stars:0,lantern:.85,exposure:1.22,obs:[0,0]},
- {name:'Lantern Festival',fog:0x2a2a4e,top:0x141a3e,mid:0x6a3a5e,bot:0x2a1a2e,sun:0xff9a7a,sunI:1.15,hemiI:.8,stars:.55,lantern:1.7,exposure:1.05,obs:[.16,.22]},
- {name:'Volcano Express',fog:0x3a1a10,top:0x1c0d10,mid:0x7a2e14,bot:0x2a0f08,sun:0xff7a3a,sunI:1.5,hemiI:.72,stars:.3,lantern:1.35,exposure:1.08,obs:[.18,.25]},
- {name:'Glowing Deep',fog:0x0a2a36,top:0x04121e,mid:0x0e3a4a,bot:0x06222e,sun:0x7ad8d0,sunI:.95,hemiI:.78,stars:.9,lantern:1.9,exposure:1.1,obs:[.2,.3]},
+ {name:'Lantern Festival',fog:0x2a2a4e,top:0x141a3e,mid:0x6a3a5e,bot:0x2a1a2e,sun:0xff9a7a,sunI:1.15,hemiI:.8,stars:.55,lantern:1.7,exposure:1.05,obs:[.8,.22]},
+ {name:'Volcano Express',fog:0x3a1a10,top:0x1c0d10,mid:0x7a2e14,bot:0x2a0f08,sun:0xff7a3a,sunI:1.5,hemiI:.72,stars:.3,lantern:1.35,exposure:1.08,obs:[.8,.25]},
+ {name:'Glowing Deep',fog:0x0a2a36,top:0x04121e,mid:0x0e3a4a,bot:0x06222e,sun:0x7ad8d0,sunI:.95,hemiI:.78,stars:.9,lantern:1.9,exposure:1.1,obs:[.8,.3]},
  /* Morning: dawn, not noon — cool blue sky/shadows, peach horizon,
     misty fog, lanterns nearly out. Reads fresh after Glowing Deep
     and distinct from Sun-Baked Market's warm gold. */
@@ -740,7 +745,7 @@ function snapshotPalette(){return{fog:scene.fog.color.clone(),top:skyUni.top.val
  sunI:sunLight.intensity,hemiI:hemi.intensity,stars:starMat.opacity,
  lantern:lanternMats[0].emissiveIntensity,exposure:curExposure,
  hemiSky:hemi.color.clone(),hemiGround:hemi.groundColor.clone(),glow:currentGlow,facade:currentFacade,
- obs:[barrierMat.emissiveIntensity,duckMat.emissiveIntensity]};}
+ obs:[arrowMat.emissiveIntensity,duckMat.emissiveIntensity]};}
 function applyPalette(p){scene.fog.color.copy(p.fog);skyUni.top.value.copy(p.top);
  skyUni.mid.value.copy(p.mid);skyUni.bot.value.copy(p.bot);sunLight.color.copy(p.sun);
  sunLight.intensity=p.sunI;hemi.intensity=p.hemiI;starMat.opacity=p.stars;
@@ -751,7 +756,7 @@ function applyPalette(p){scene.fog.color.copy(p.fog);skyUni.top.value.copy(p.top
  currentGlow=p.glow;currentFacade=p.facade;curExposure=p.exposure;
  for(const g of glowMats)g.m.opacity=g.base*p.glow;
  facadeMats.forEach(m=>m.color.setScalar(p.facade));
- barrierMat.emissiveIntensity=p.obs[0];duckMat.emissiveIntensity=p.obs[1];
+ arrowMat.emissiveIntensity=p.obs[0];duckMat.emissiveIntensity=p.obs[1];
  renderer.toneMappingExposure=p.exposure;sunSprite.material.color.copy(p.sun);}
 function stagePalette(i){const s=STAGES[i];return{fog:new THREE.Color(s.fog),top:new THREE.Color(s.top),
  mid:new THREE.Color(s.mid),bot:new THREE.Color(s.bot),sun:new THREE.Color(s.sun),
@@ -891,12 +896,6 @@ const fpArms=new THREE.Group();
     [[fx,.062,-.008],[fx,.11,-.07*L],[fx,.078,-.126*L],
      [fx,-.008,-.136*L],[fx,-.072,-.09],[fx,-.086,-.03]],
     [.0285,.029,.027,.025,.022,.02],i%2?skinShade:skin,24,14));}
-  /* fingernails: glossy pale plates on the curled fingertips —
-     specular glint is the strongest peripheral photo cue */
-  for(let i=0;i<4;i++){const fx=(i-1.5)*.046,L=fingerLen[i];
-   const nail=new THREE.Mesh(new THREE.SphereGeometry(.021,14,10),nailMat);
-   nail.scale.set(.68,.26,1.05);
-   nail.position.set(fx,-.028,-.128*L);nail.rotation.x=.95;hand.add(nail);}
   /* thenar mound at the thumb base, mostly buried in the block */
   const mound=new THREE.Mesh(new THREE.SphereGeometry(.058,18,14),skin);
   mound.scale.set(.78,1.05,1.45);mound.position.set(-s*.072,-.008,.035);
@@ -906,15 +905,8 @@ const fpArms=new THREE.Group();
    [[-s*.078,-.03,.075],[-s*.084,.045,.028],[-s*.064,.108,-.03],
     [-s*.04,.128,-.085],[-s*.015,.116,-.128]],
    [.032,.031,.029,.026,.021],skin,24,14));
-  const thumbNail=new THREE.Mesh(new THREE.SphereGeometry(.023,14,10),nailMat);
-  thumbNail.scale.set(.7,.26,1.1);
-  thumbNail.position.set(-s*.022,.132,-.112);thumbNail.rotation.set(.5,-s*.25,0);
-  hand.add(thumbNail);
-  /* plain gold band on the left ring finger */
-  if(s<0){const ring=new THREE.Mesh(new THREE.TorusGeometry(.030,.0075,10,24),goldMat);
-   ring.position.set(.5*.046,.085,-.045);ring.rotation.x=.9;hand.add(ring);}
   arm.add(hand);
-  arm.position.set(s*.08,-.44,-.72);arm.rotation.y=-s*.30;arm.scale.setScalar(.52);
+  arm.position.set(s*.08,-.44,-.72);arm.rotation.y=-s*.30;arm.scale.setScalar(.46);
   fpArms.add(arm);}}
 fpArms.visible=false;scene.add(fpArms);
 /* ---------- third-person runner ----------
@@ -1050,24 +1042,24 @@ function makeTrain(lane,z,parent,parked){const g=new THREE.Group();const sideMat
 const headlightMat=new THREE.MeshStandardMaterial({color:0xfff2c8,emissive:0xffd98a,emissiveIntensity:3.2});
 const barrierMat=new THREE.MeshStandardMaterial({map:stripeTex,roughness:.55,
  emissive:0xffffff,emissiveMap:stripeTex,emissiveIntensity:0});
-const barrierLampMat=new THREE.MeshStandardMaterial({color:0xff5a3a,emissive:0xff3a1a,emissiveIntensity:2.2});
+const arrowMat=new THREE.MeshStandardMaterial({map:arrowTex,transparent:true,
+ emissive:0xffffff,emissiveMap:arrowTex,emissiveIntensity:0,roughness:.5});
 const duckMat=new THREE.MeshStandardMaterial({map:duckTex,roughness:.7,
  emissive:0xffffff,emissiveMap:duckTex,emissiveIntensity:0});
 function makeBarrier(lane,z){const g=new THREE.Group();
- const board=new THREE.Mesh(cachedGeo('barrierBoard',()=>new THREE.BoxGeometry(2.05,.62,.16)),barrierMat);
- board.position.y=.86;g.add(board);
+ const board=new THREE.Mesh(cachedGeo('barrierBoard',()=>new THREE.BoxGeometry(2.05,.55,.16)),barrierMat);
+ board.position.y=.62;g.add(board);
+ const arrow=new THREE.Mesh(cachedGeo('barrierArrow',()=>new THREE.PlaneGeometry(.62,.44)),arrowMat);
+ arrow.position.set(0,.62,.095);g.add(arrow);
  for(const side of[-1,1]){const leg=box(.13,1.15,.13,M.darkSteel,side*.82,.5,0);
   leg.rotation.z=side*.28;g.add(leg);g.add(box(.7,.1,.5,M.darkSteel,side*.98,.05,0));}
- const lamp=new THREE.Mesh(cachedGeo('barrierLamp',()=>new THREE.SphereGeometry(.11,12,10)),barrierLampMat);
- lamp.position.set(0,1.42,0);g.add(lamp);
- const gl=glowSprite(1.15,0xff7a4a,.6);gl.position.copy(lamp.position);g.add(gl);
  g.add(blob(2.6,1.3,.9));
  /* telegraph: cyan chevron strips on the ground 5-11m before the board
     (King Dec31: glowing yellow wall = unfair death) */
- for(let i=0;i<3;i++){const w=new THREE.Mesh(
+ for(const f of[.35,.5,.65]){const w=new THREE.Mesh(
    cachedGeo('warnStrip',()=>new THREE.PlaneGeometry(1.9,1.15)),chevMat);
   w.rotation.x=-Math.PI/2;w.rotation.z=Math.PI;
-  w.position.set(0,.045,5+i*3);g.add(w);}
+  w.position.set(0,.045,f*Math.max(15,N.speed));g.add(w);}
  g.position.set(lane*2.2,0,z);scene.add(g);
  return{mesh:g,lane:lane,z:z,type:'barrier'};}
 function makeSign(lane,z){const g=new THREE.Group();
@@ -1092,8 +1084,8 @@ function addCoin(lane,z,y){const g=new THREE.Group();
    -> gap -> bridge. One moving group, parked trains (tspeed 0) so the
    roof stays aligned with the ramp. Cyan/white = safe route in every
    theme (orange vanishes in Volcano/Lantern); crimson = lethal. */
-const ROOF_Y=3.56,RAMP_LEN=18,ROOF_LEN=36,BOARD_LEN=3.4,GAP_LEN=12,BRIDGE_LEN=44,BOARD_VY=13.5;
-const BRIDGE_Y=ROOF_Y+1.6,DOWN_LEN=16; /* extravagant launch to a higher roof (King Dec31) */
+const ROOF_Y=3.56,RAMP_LEN=18,ROOF_LEN=36,BOARD_LEN=3.4,GAP_LEN=14,BRIDGE_LEN=54,BOARD_VY=15;
+const BRIDGE_Y=5.6,DOWN_LEN=36; /* extravagant launch to a higher roof (King Dec31) */
 const SET_LEN=RAMP_LEN+ROOF_LEN+BOARD_LEN+GAP_LEN+BRIDGE_LEN+DOWN_LEN;
 const smooth01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const chevTex=tex((g,w,h)=>{g.fillStyle='#0a2e3a';g.fillRect(0,0,w,h);
@@ -1163,7 +1155,7 @@ function makeSetpiece(lane,z){
   l.scale.y=.82;l.position.set((i%2?3.3:-3.3),BRIDGE_Y+1.25,-(bridgeS+3+i*(BRIDGE_LEN-6)/5));g.add(l);}
  /* ramp down from the high bridge: curved segments, all lanes */
  {const downS=bridgeS+BRIDGE_LEN;
-  for(let i=0;i<8;i++){const s0=i*DOWN_LEN/8,s1=(i+1)*DOWN_LEN/8;
+  for(let i=0;i<12;i++){const s0=i*DOWN_LEN/12,s1=(i+1)*DOWN_LEN/12;
    const h0=BRIDGE_Y*(1-smooth01(s0/DOWN_LEN)),h1=BRIDGE_Y*(1-smooth01(s1/DOWN_LEN));
    const segLen=Math.hypot(s1-s0,h0-h1)+.12,ang=Math.atan2(h1-h0,s1-s0);
    const slab=box(6.9,.3,segLen,deckMat,0,(h0+h1)/2-.15,-(downS+(s0+s1)/2));
@@ -1174,9 +1166,8 @@ function makeSetpiece(lane,z){
  /* coin guidance: up the ramp, along the roof, arc over the gap, bridge */
  for(let i=0;i<6;i++){const s=2+i*3;addCoin(lane,z-s,.85+ROOF_Y*smooth01(s/RAMP_LEN));}
  for(let i=0;i<8;i++)addCoin(lane,z-(RAMP_LEN+3+i*4.4),ROOF_Y+.85);
- for(let i=0;i<8;i++){const t=i/7;
-  addCoin(lane,z-(boardS+BOARD_LEN+1+t*(GAP_LEN+6)),
-   ROOF_Y+1.1+Math.sin(t*Math.PI)*2.9);}
+ for(let i=0;i<9;i++){const t=.12+i*.11;
+  addCoin(lane,z-(boardS+BOARD_LEN+22*t),4.85+15*t-11*t*t);}
  for(let i=0;i<8;i++)addCoin(lane,z-(bridgeS+5+i*5),BRIDGE_Y+.85);
  return{mesh:g,lane:lane,z:z,type:'setpiece',len:SET_LEN,tspeed:0,announced:false};}
 /* platform candidate under the player (z=0) from any live set-piece */
@@ -1202,9 +1193,9 @@ function spawn(){const z=-108,lanes=[-1,0,1].sort(()=>Math.random()-.5),p=Math.r
   return (SET_LEN+Math.max(30,1.8*N.speed))/Math.max(12,N.speed);}
  let free=lanes[2];
  if(p<.30){obs.push(makeTrain(lanes[0],z));
-  if(Math.random()<.45&&N.dist>500)obs.push(makeBarrier(lanes[1],z-rand(9,18)));}
- else if(p<.55){obs.push(makeBarrier(lanes[0],z));obs.push(makeSign(lanes[1],z-rand(7,12)));}
- else if(p<.80){obs.push(makeSign(lanes[0],z));obs.push(makeBarrier(lanes[1],z-rand(7,12)));}
+  if(Math.random()<.45&&N.dist>500)obs.push(makeBarrier(lanes[1],z-rand(18,26)));}
+ else if(p<.55){obs.push(makeBarrier(lanes[0],z));obs.push(makeSign(lanes[1],z-rand(16,24)));}
+ else if(p<.80){obs.push(makeSign(lanes[0],z));obs.push(makeBarrier(lanes[1],z-rand(16,24)));}
  else{obs.push(makeBarrier(lanes[0],z));free=lanes[0];
   for(let i=0;i<5;i++)addCoin(lanes[0],z+4-i*2.4,.85+Math.sin(i/4*Math.PI)*1.05);}
  if(free!==lanes[0]||p<.8)for(let i=0;i<6;i++)addCoin(free,z+2-i*3,.85);}
@@ -1498,7 +1489,7 @@ function stepRunner(dt){
  N.grace=Math.max(0,N.grace-dt);N.coyote=Math.max(0,N.coyote-dt);
  N.jumpBuf=Math.max(0,N.jumpBuf-dt);
  N.duck=Math.max(0,N.duck-dt);N.spawn-=dt;
- if(N.spawn<=0){const delay=spawn();N.spawn=delay||Math.max(1.0,30/N.speed);}
+ if(N.spawn<=0){const delay=spawn();N.spawn=delay||Math.max(34,.9*N.speed)/N.speed;}
  stepWorld(dt,N.speed);
  for(const o of obs){o.z+=(N.speed+(o.type==='train'?o.tspeed:0))*dt;
   o.mesh.position.z=o.z-(o.type==='train'?9:0);}
@@ -1532,14 +1523,14 @@ function stepRunner(dt){
      showBanner('Ramp up','ROOF RUN');N.rampAnnounced=true;}
     N.y=surf;N.vy=0;N.platType=plat?plat.type:'';}
    else{ /* surface fell away: board end launches, else drop */
-    if(N.platType==='board'){N.vy=BOARD_VY;blip(520,.16,.04);}
+    if(N.platType==='board'){N.vy=BOARD_VY;N.launchT=1;blip(520,.16,.04);}
     else{N.vy=0;N.grace=Math.max(N.grace,.45);N.coyote=.10;}
     N.grounded=false;N.platType='';}
   }else{
    /* R5: jumping on the roof must not skip the board launch — if you
       are airborne over the board near roof height, it still launches */
    if(plat&&plat.type==='board'&&N.y>=ROOF_Y-.3&&N.vy<BOARD_VY){
-    N.vy=BOARD_VY;blip(520,.16,.04);}
+    N.vy=BOARD_VY;N.launchT=1;blip(520,.16,.04);}
    const prevY=N.y;N.y+=N.vy*dt;N.vy-=22*dt;
    if(N.vy<=0&&N.y<=surf+.02&&prevY>=surf-1.15){
     N.y=surf;N.vy=0;N.grounded=true;N.platType=plat?plat.type:'';
@@ -1565,9 +1556,9 @@ function stepRunner(dt){
       s>=RAMP_LEN&&s<RAMP_LEN+ROOF_LEN+BOARD_LEN&&N.y<ROOF_Y-1.15){
     crash();break;}
    continue;}
-  const inZ=o.type==='train'?(o.z>-.4&&o.z<18):Math.abs(o.z)<.75;
+  const inZ=o.type==='train'?(o.z>-.4&&o.z<18):Math.abs(o.z)<(o.type==='barrier'?.55:.75);
   if(!inZ||Math.abs(N.x-o.lane*2.2)>1.02)continue;
-  const hit=o.type==='barrier'?N.y<.58:o.type==='sign'?(N.duck<=0&&N.y<1.55)
+  const hit=o.type==='barrier'?N.y<.62:o.type==='sign'?(N.duck<=0&&N.y<1.55)
    :(N.y<2.7&&N.grace<=0);
   if(hit){crash();break;}}
  N.score=Math.floor(N.dist)+N.coins*10;
@@ -1595,7 +1586,8 @@ function stepRunner(dt){
  {const cp=platformAt(); /* never clip through bridge/board/roof deck from below */
   if(cp&&(cp.type==='bridge'||cp.type==='board'||cp.type==='roof')&&N.y<cp.h-1.15)
    cam.position.y=Math.min(cam.position.y,cp.h-.66);}
- cam.fov=58+Math.min(9,(N.speed-15)*.32)+(N.boostT>0?3.5:0)+cb*4;cam.updateProjectionMatrix();
+ N.launchT=Math.max(0,(N.launchT||0)-dt*.75);
+ cam.fov=58+Math.min(9,(N.speed-15)*.32)+(N.boostT>0?3.5:0)+cb*4+(sbs?0:8*N.launchT);cam.updateProjectionMatrix();
  cam.lookAt(
   lerp(N.x+(N.lane*2.2-N.x)*.55,N.x*.85,cb)+lookYaw*18,
   lerp(1.42+N.y*.85-duckDrop*.4,1.55+N.y*.78,cb)+lookPitch*10,
@@ -1615,8 +1607,8 @@ function stepRunner(dt){
  /* keep fists in frame at any aspect: portrait phone, SBS eye, landscape */
  const armX=clamp(.34*((sbs?innerWidth/2:innerWidth)/innerHeight),.24,.50)*(sbs?.72:1);
  fpArms.scale.setScalar(sbs?.9:1);
- fpArms.children[0].position.set(-armX,-.53+Math.abs(sw)*.16,-.76+sw*.38);
- fpArms.children[1].position.set(armX,-.53+Math.abs(sw)*.16,-.76-sw*.38);
+ fpArms.children[0].position.set(-armX,-.56+Math.abs(sw)*.14,-.76+sw*.38);
+ fpArms.children[1].position.set(armX,-.56+Math.abs(sw)*.14,-.76-sw*.38);
  fpArms.position.y-=duckDrop*.25;
  glow.position.set(N.x,3.2,-5);
  /* SBS pill is narrowed to fit the far plane, so the stage name (already
@@ -1668,7 +1660,7 @@ if(PERF){perfEl=document.createElement('div');
  perfEl.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9;'+
   'background:rgba(0,0,0,.72);color:#9fe8a8;font:11px monospace;padding:5px 9px;border-radius:8px;'+
   'pointer-events:none;white-space:pre;text-align:left;max-width:92vw';
- perfEl.textContent='perf on — build Dec 31 r6';document.body.appendChild(perfEl);}
+ perfEl.textContent='perf on — build Dec 31 r7';document.body.appendChild(perfEl);}
 function perfMark(name){if(!PERF)return;
  perfLines.push(name+' @'+Math.round(N.dist||0)+'m glow'+glowMats.length+
   ' geo'+geoCache.size+' prog'+((renderer.info.programs||[]).length));
