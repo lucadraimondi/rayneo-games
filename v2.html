@@ -1034,7 +1034,7 @@ const chevMat=new THREE.MeshStandardMaterial({map:chevTex,emissive:0x00b8cc,
  emissiveIntensity:.55,emissiveMap:chevTex,roughness:.6});
 const deckTex=woodTex.clone();deckTex.repeat.set(3,18);deckTex.needsUpdate=true;
 const deckMat=new THREE.MeshStandardMaterial({map:deckTex,color:0xb8a888,roughness:.85});
-const roofSignMat=roofSignMat;
+const roofSignMat=signMat('ROOF RUN','#0a2e3a','#aef4ff');
 function makeSetpiece(lane,z){
  const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
  const lx=lane*2.2;
